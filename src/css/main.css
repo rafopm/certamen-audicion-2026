@@ -110,6 +110,25 @@ button, select, input {
   mask-image: linear-gradient(to bottom, black, transparent 85%);
 }
 
+.projector-background-portrait {
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  right: -20vw;
+  width: min(76vw, 1080px);
+  height: 100vh;
+  height: 100dvh;
+  object-fit: cover;
+  object-position: center 38%;
+  transform: scaleX(-1);
+  clip-path: inset(0 0 0 3%);
+  opacity: 0.32;
+  filter: saturate(0.82) contrast(1.05);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 18%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 18%, transparent 100%);
+  pointer-events: none;
+}
+
 .projector-main {
   padding-top: 0.5rem;
   padding-bottom: 5rem;
