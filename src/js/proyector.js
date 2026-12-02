@@ -15,7 +15,7 @@ import { sanitizeInput } from './utils/validators.js';
 let lastRonda = null;
 let lastModo = null;
 let confettiTriggered = false;
-let audioActivated = false;
+let audioReady = false;
 let hasProjectorControl = false;
 let projectorControlLockPending = false;
 let releaseProjectorControlLock = null;
@@ -70,6 +70,23 @@ const elRankingTable = document.getElementById('proj-ranking-table');
  */
 async function initProyector() {
   console.log('[PROYECTOR] Inicializando pantalla de auditorio...');
+  if (elAudio) {
+    elAudio.muted = false;
+    elAudio.volume = 1;
+  }
+  try {
+    hasProjectorControl = await adquirirControlProyector();
+    if (hasProjectorControl) {
+      audioReady = true;
+      setAudioStatus('Audio automático listo; esperando la audición del jurado.');
+    } else {
+      setAudioStatus('Esta audición ya está controlada por otra ventana del proyector.');
+    }
+  } catch (error) {
+    console.error('[PROYECTOR] No se pudo preparar el audio automático:', error);
+    if (btnActivateAudio) btnActivateAudio.hidden = false;
+    setAudioStatus('No se pudo preparar el audio automático. Puedes habilitarlo manualmente.');
+  }
   updateProyector();
   setInterval(updateProyector, 500);
 
@@ -80,32 +97,32 @@ async function initProyector() {
 
   if (btnActivateAudio) {
     btnActivateAudio.addEventListener('click', async () => {
-      if (projectorControlLockPending || audioActivated) return;
+      if (projectorControlLockPending || audioReady) return;
       projectorControlLockPending = true;
       btnActivateAudio.disabled = true;
-      btnActivateAudio.textContent = '⏳ Activando audio...';
+      btnActivateAudio.textContent = '⏳ Habilitando audio...';
       try {
-        hasProjectorControl = await adquirirControlProyector();
+        if (!hasProjectorControl) {
+          hasProjectorControl = await adquirirControlProyector();
+        }
         if (!hasProjectorControl) {
           btnActivateAudio.disabled = false;
-          btnActivateAudio.textContent = '🔊 Activar audio';
+          btnActivateAudio.textContent = '🔊 Permitir audio';
           setAudioStatus('Esta audición ya está controlada por otra ventana del proyector.');
           return;
         }
         await desbloquearAudio();
-        audioActivated = true;
-        btnActivateAudio.textContent = '🔊 Audio activado';
-        btnActivateAudio.disabled = true;
-        btnActivateAudio.classList.add('opacity-60', 'cursor-default');
+        audioReady = true;
+        btnActivateAudio.hidden = true;
         resolveActivationWaiters(true);
-        setAudioStatus('Audio del proyector activado; esperando la audición del jurado.');
+        setAudioStatus('Audio habilitado; esperando la audición del jurado.');
       } catch (error) {
         liberarControlProyector();
         hasProjectorControl = false;
         btnActivateAudio.disabled = false;
-        btnActivateAudio.textContent = '🔊 Activar audio';
+        btnActivateAudio.textContent = '🔊 Permitir audio';
         console.error('[PROYECTOR] El navegador no permitió activar el audio:', error);
-        setAudioStatus('⚠️ No se pudo activar el audio. Vuelve a pulsar el botón e inténtalo otra vez.');
+        setAudioStatus('⚠️ No se pudo habilitar el audio. Vuelve a intentarlo.');
       } finally {
         projectorControlLockPending = false;
       }
@@ -196,7 +213,7 @@ function sincronizarReproduccion(estado) {
   if (estado.status === 'loading') {
     if (activePlaybackCommandId !== commandId) {
       if (!hasProjectorControl) {
-        setAudioStatus('Activa el audio en esta ventana para controlar la reproducción.');
+        setAudioStatus('El proyector no tiene el control de audio.');
         return;
       }
       if (handledPlaybackCommandIds.has(commandId)) return;
@@ -237,7 +254,7 @@ async function prepararReproduccion(estado) {
     if (activePlaybackCommandId !== commandId || stopRequestHandled) return;
 
     await cargarAudioEnElemento(audioUrl);
-    setAudioStatus('Pista cargada. Activa el audio en esta computadora para continuar.');
+    setAudioStatus('Pista cargada; la reproducción comenzará automáticamente.');
     const activated = await esperarActivacionAudio();
     if (!activated || activePlaybackCommandId !== commandId || stopRequestHandled) return;
 
@@ -348,8 +365,13 @@ function cargarAudioEnElemento(audioUrl) {
 }
 
 function esperarActivacionAudio() {
-  if (audioActivated) return Promise.resolve(true);
-  setAudioStatus('Pista cargada. Haz clic en «Activar audio» en esta computadora.');
+  if (audioReady) return Promise.resolve(true);
+  setAudioStatus('El navegador bloqueó el audio. Pulsa «Permitir audio» una vez para continuar.');
+  if (btnActivateAudio) {
+    btnActivateAudio.hidden = false;
+    btnActivateAudio.disabled = false;
+    btnActivateAudio.textContent = '🔊 Permitir audio';
+  }
   return new Promise(resolve => activationWaiters.push(resolve));
 }
 
@@ -536,6 +558,8 @@ async function reproducirPista(estado) {
   if (playAttemptCommandId === commandId) return;
   playAttemptCommandId = commandId;
   try {
+    elAudio.muted = false;
+    elAudio.volume = 1;
     await elAudio.play();
     if (activePlaybackCommandId !== commandId || stopRequestHandled) {
       elAudio.pause();
@@ -575,6 +599,17 @@ async function reproducirPista(estado) {
     };
   } catch (error) {
     elAudio.pause();
+    if (error && error.name === 'NotAllowedError' &&
+        activePlaybackCommandId === commandId && !stopRequestHandled) {
+      audioReady = false;
+      const activated = await esperarActivacionAudio();
+      if (activated && activePlaybackCommandId === commandId && !stopRequestHandled) {
+        playAttemptCommandId = null;
+        playbackStarting = false;
+        iniciarCuentaRegresiva(estado);
+      }
+      return;
+    }
     throw error;
   }
 }
