@@ -168,6 +168,22 @@ button, select, input {
   box-shadow: 0 0 80px rgba(37, 99, 235, 0.2), inset 0 0 48px rgba(30, 64, 175, 0.2);
 }
 
+.projector-clock-shell.hidden {
+  display: none;
+}
+
+.projector-focus-stage {
+  display: grid;
+  min-height: min(48vh, 360px);
+  place-items: center;
+}
+
+.projector-song-reveal {
+  width: min(100%, 760px);
+  margin: 0.75rem auto;
+  animation-duration: 0.28s;
+}
+
 .projector-clock-shell::before,
 .projector-clock-shell::after {
   position: absolute;
@@ -340,6 +356,10 @@ button, select, input {
     width: min(55vw, 290px, 35vh);
     margin-top: 0.35rem;
     margin-bottom: 0.35rem;
+  }
+
+  .projector-focus-stage {
+    min-height: min(42vh, 280px);
   }
 
   .sound-waves:not(.sound-waves-compact) {

@@ -5,7 +5,7 @@
  */
 export const CONFIG = {
   // Dirección del servicio de datos
-  API_URL: 'https://script.google.com/macros/s/AKfycbwHbBZMHdBluKdAxKelHqDll2ErvQOrQroNDAjrhwXRlqtAxA79KL8UVWuQF88nazEI/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbwMVtNPpwSTlQlqZ11jP03-Ze9T4bsQx8ExhGCknMjAEa7AWO-HvktG3DEOn4knLKl-/exec',
   
   // Total de rondas configuradas (default 5, editable desde panel)
   TOTAL_RONDAS: 5,

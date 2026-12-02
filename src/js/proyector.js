@@ -1,6 +1,6 @@
 /**
  * Script de la Vista de Proyector (Pantalla Grande).
- * Sincronización continua cada 2s con el servicio de datos.
+ * Sincronización continua con el servicio de datos.
  * Soporta los 3 modos oficiales:
  * 1. 'AUDICION': Solo temporizador gigante y foco musical (sin ranking público).
  * 2. 'CLASIFICADOS': Muestra únicamente a los clasificados al concluir cada ronda.
@@ -43,8 +43,10 @@ const elLiveIndicator = document.getElementById('proj-live-status');
 const elAudio = document.getElementById('proj-audio');
 const elAudioStatus = document.getElementById('proj-audio-status');
 const btnActivateAudio = document.getElementById('btn-audio-activate');
+const elClockShell = document.getElementById('proj-clock-shell');
 const elCodigoRevelado = document.getElementById('proj-codigo-revelado');
 const elCodigoValor = document.getElementById('proj-codigo-valor');
+let isProjectorSyncing = false;
 
 // Vistas
 const viewAudicion = document.getElementById('view-modo-audicion');
@@ -62,7 +64,7 @@ const elRankingTable = document.getElementById('proj-ranking-table');
 async function initProyector() {
   console.log('[PROYECTOR] Inicializando pantalla de auditorio...');
   updateProyector();
-  setInterval(updateProyector, 2000);
+  setInterval(updateProyector, 500);
 
   const btnFullscreen = document.getElementById('btn-fullscreen');
   if (btnFullscreen) {
@@ -108,6 +110,8 @@ async function initProyector() {
  * Ciclo de consulta y sincronización en tiempo real
  */
 async function updateProyector() {
+  if (isProjectorSyncing) return;
+  isProjectorSyncing = true;
   try {
     const estadoRes = await api.getEstadoCertamen().catch(() => null);
 
@@ -157,6 +161,8 @@ async function updateProyector() {
     if (elLiveIndicator) {
       elLiveIndicator.innerHTML = '<span class="inline-block w-3 h-3 bg-amber-500 rounded-full mr-2"></span> CONECTANDO...';
     }
+  } finally {
+    isProjectorSyncing = false;
   }
 }
 
@@ -674,6 +680,9 @@ function renderEstado(estado) {
     audicion => Number(audicion.audicionNum) === Number(estado.codigoProyectorAudicion)
   );
   const mostrarBloque = codigoVisible && Boolean(audicionRevelada);
+  if (elClockShell) {
+    elClockShell.classList.toggle('hidden', mostrarBloque);
+  }
   if (elCodigoRevelado) {
     elCodigoRevelado.classList.toggle('hidden', !mostrarBloque);
   }

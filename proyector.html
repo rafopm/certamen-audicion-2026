@@ -53,13 +53,23 @@
 
     <!-- MODO 1: SOLO AUDICIÓN (TEMPORIZADOR ENORME Y FOCO MÁXIMO) -->
     <div id="view-modo-audicion" class="text-center my-1">
-      <div class="projector-clock-shell my-2">
-        <div class="projector-clock-face">
-          <span class="projector-clock-overline">ESCUCHA ACTIVA</span>
-          <div id="proj-timer" class="text-8xl md:text-[11rem] font-black text-yellow-400 font-display drop-shadow-[0_10px_25px_rgba(250,204,21,0.4)] leading-none select-none">
-            40
+      <div class="projector-focus-stage">
+        <div id="proj-clock-shell" class="projector-clock-shell my-2">
+          <div class="projector-clock-face">
+            <span class="projector-clock-overline">ESCUCHA ACTIVA</span>
+            <div id="proj-timer" class="text-8xl md:text-[11rem] font-black text-yellow-400 font-display drop-shadow-[0_10px_25px_rgba(250,204,21,0.4)] leading-none select-none">
+              40
+            </div>
+            <span class="projector-clock-caption">SEGUNDOS</span>
           </div>
-          <span class="projector-clock-caption">SEGUNDOS</span>
+        </div>
+        <div id="proj-codigo-revelado" class="projector-song-reveal hidden mx-auto max-w-3xl">
+          <div class="projector-song-symbol" aria-hidden="true">♫</div>
+          <p class="projector-code-label">INFORMACIÓN DE LA CANCIÓN</p>
+          <p id="proj-cancion-nombre" class="projector-song-name"></p>
+          <div class="projector-code-divider"></div>
+          <p class="projector-code-label">CÓDIGO DE IDENTIFICACIÓN</p>
+          <p id="proj-codigo-valor" class="projector-song-code"></p>
         </div>
       </div>
 
@@ -79,13 +89,6 @@
       <p id="proj-audio-status" class="projector-audio-status text-xs md:text-sm text-amber-300 mt-2" aria-live="polite">
         Activa el audio en esta computadora antes de iniciar la primera audición.
       </p>
-      <div id="proj-codigo-revelado" class="projector-song-reveal hidden mt-4 mx-auto max-w-xl">
-        <div class="projector-song-symbol" aria-hidden="true">♫</div>
-        <p class="projector-code-label">CÓDIGO DE LA CANCIÓN</p>
-        <p id="proj-codigo-valor" class="projector-song-code"></p>
-        <div class="projector-code-divider"></div>
-        <p id="proj-cancion-nombre" class="projector-song-name"></p>
-      </div>
     </div>
 
     <!-- MODO 2: CLASIFICADOS DE LA RONDA (ENTRE RONDAS) -->
