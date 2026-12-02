@@ -113,6 +113,15 @@ async function updateProyector() {
 
     if (estadoRes && estadoRes.data) {
       const estado = estadoRes.data;
+      if (Number(estado.totalRondas) > 0) {
+        CONFIG.TOTAL_RONDAS = Number(estado.totalRondas);
+      }
+      if (estado.rondaActual && estado.configRonda) {
+        CONFIG.ROUNDS[estado.rondaActual] = {
+          ...(CONFIG.ROUNDS[estado.rondaActual] || {}),
+          ...estado.configRonda
+        };
+      }
       if (estado.codigoProyectorVisible === undefined) {
         estado.codigoProyectorVisible = false;
         try {
@@ -632,7 +641,7 @@ function aplicarModoVisual(modo, estado) {
  */
 function renderEstado(estado) {
   const ronda = estado.rondaActual || 1;
-  const configRonda = CONFIG.ROUNDS[ronda] || { duracion: 40, audiciones: 4, nombre: `Ronda ${ronda}` };
+  const configRonda = estado.configRonda || CONFIG.ROUNDS[ronda] || { duracion: 40, audiciones: 4, nombre: `Ronda ${ronda}` };
 
   if (lastRonda !== null && lastRonda !== ronda) {
     if (elRondaNombre && elRondaNombre.parentElement) {
@@ -655,22 +664,27 @@ function renderEstado(estado) {
     elTimer.textContent = String(configRonda.duracion);
   }
 
-  const codigoVisible = estado.codigoProyectorVisible &&
-    Number(estado.codigoProyectorRonda) === Number(ronda);
+  const reproduccionEnCurso = estado.reproduccionProyector &&
+    ['loading', 'countdown', 'playing'].includes(estado.reproduccionProyector.status);
+  const codigoVisible = Boolean(estado.codigoProyectorVisible) &&
+    Number(estado.codigoProyectorRonda) === Number(ronda) &&
+    !estado.rondaCerrada &&
+    !reproduccionEnCurso;
   const audicionRevelada = (estado.audicionesRonda || []).find(
     audicion => Number(audicion.audicionNum) === Number(estado.codigoProyectorAudicion)
   );
+  const mostrarBloque = codigoVisible && Boolean(audicionRevelada);
   if (elCodigoRevelado) {
-    elCodigoRevelado.classList.toggle('hidden', !codigoVisible || !audicionRevelada);
+    elCodigoRevelado.classList.toggle('hidden', !mostrarBloque);
   }
   const elNombreCancion = document.getElementById('proj-cancion-nombre');
   if (elNombreCancion) {
-    elNombreCancion.textContent = codigoVisible && audicionRevelada
+    elNombreCancion.textContent = mostrarBloque
       ? audicionRevelada.cancionNombre || ''
       : '';
   }
   if (elCodigoValor) {
-    elCodigoValor.textContent = codigoVisible && audicionRevelada
+    elCodigoValor.textContent = mostrarBloque
       ? audicionRevelada.cancionCodigo || ''
       : '';
   }
@@ -718,7 +732,13 @@ function renderClasificados(estado) {
 async function renderRankingProyector(estado) {
   let ranking = [];
   try {
-    const rankRes = await api.getRanking();
+    const [rankRes, configRes] = await Promise.all([
+      api.getRanking(),
+      api.getConfig().catch(() => null)
+    ]);
+    if (configRes && configRes.data) {
+      CONFIG.syncFromBackend(configRes.data);
+    }
     ranking = rankRes.data || [];
   } catch (e) {
     ranking = [];

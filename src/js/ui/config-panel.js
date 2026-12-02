@@ -332,13 +332,18 @@ function renderTabSorteo(container) {
       resultadosTemp = resultadosRes.data || [];
       respuestasTemp = respuestasRes.data || [];
       audicionesGuardadasTemp = [...audicionesSorteoTemp];
+      await api.ocultarCodigoProyector().catch(() => {});
       appState.set({
         rondaActual,
         rondaCerrada: resetDone ? false : Boolean(state.rondaCerrada),
         audicionActual: 1,
         audicionesRonda: rAudRes.data || [],
         resultados: resultadosTemp.filter(resultado => Number(resultado.ronda) === rondaActual),
-        respuestasAudicion: respuestasTemp
+        respuestasAudicion: respuestasTemp,
+        audicionesReproducidas: {},
+        codigoRevelado: false,
+        codigoReveladoRonda: null,
+        codigoReveladoAudicion: null
       });
       const selectRonda = document.getElementById('select-ronda');
       if (selectRonda) selectRonda.value = String(rondaActual);
@@ -876,6 +881,7 @@ function renderTabRondas(container) {
       const currentRound = Number(state.rondaActual) || 1;
       const nextRound = reiniciarResultados || currentRound > total ? 1 : currentRound;
       if (roundRulesChanged || reiniciarResultados) {
+        await api.ocultarCodigoProyector().catch(() => {});
         appState.set({
           rondaActual: nextRound,
           rondaVista: nextRound,
@@ -886,7 +892,11 @@ function renderTabRondas(container) {
           resultados: reiniciarResultados
             ? []
             : (state.resultados || []).filter(resultado => Number(resultado.ronda) === nextRound),
-          respuestasAudicion: reiniciarResultados ? [] : []
+          respuestasAudicion: [],
+          audicionesReproducidas: {},
+          codigoRevelado: false,
+          codigoReveladoRonda: null,
+          codigoReveladoAudicion: null
         });
       }
       actualizarSelectorRondas();

@@ -89,6 +89,7 @@ export async function initApp() {
       audicionesRonda: audiciones,
       resultados: resultados,
       respuestasAudicion: respuestasAudicion,
+      audicionesReproducidas: {},
       codigoRevelado: false,
       codigoReveladoRonda: null,
       codigoReveladoAudicion: null,

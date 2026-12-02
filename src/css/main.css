@@ -268,39 +268,38 @@ button, select, input {
 
 .projector-song-name {
   position: relative;
-  margin-top: 0.55rem;
-  color: #fff7cc;
+  margin-top: 0.35rem;
+  color: rgba(226, 232, 240, 0.85);
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 4vw, 2.4rem);
-  font-weight: 900;
-  line-height: 1.12;
+  font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+  font-weight: 600;
+  line-height: 1.25;
   text-wrap: balance;
-  text-shadow: 0 0 24px rgba(250, 204, 21, 0.17);
 }
 
 .projector-code-divider {
   width: min(9rem, 40%);
   height: 1px;
-  margin: 1rem auto 0.8rem;
-  background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.8), transparent);
+  margin: 0.9rem auto 0.75rem;
+  background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.6), transparent);
 }
 
 .projector-code-label {
-  color: rgba(191, 219, 254, 0.72);
-  font-size: 0.62rem;
+  color: rgba(253, 224, 71, 0.88);
+  font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.25em;
 }
 
 .projector-song-code {
-  margin-top: 0.15rem;
+  margin-top: 0.3rem;
   color: #facc15;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: clamp(2.5rem, 9vw, 4.7rem);
+  font-size: clamp(3rem, 10vw, 5.2rem);
   font-weight: 900;
   letter-spacing: 0.16em;
-  line-height: 1.08;
-  text-shadow: 0 0 24px rgba(250, 204, 21, 0.36);
+  line-height: 1.05;
+  text-shadow: 0 0 28px rgba(250, 204, 21, 0.42);
 }
 
 @keyframes projectorOrbit {

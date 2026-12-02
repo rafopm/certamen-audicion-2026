@@ -147,14 +147,30 @@ class ApiClient {
     return this.post('actualizarModoProyector', { modo });
   }
 
-  mostrarCodigoProyector(ronda, audicionNum) {
-    return this.actualizarConfig('CODIGO_PROYECTOR_RONDA', ronda)
-      .then(() => this.actualizarConfig('CODIGO_PROYECTOR_AUDICION', audicionNum))
-      .then(() => this.actualizarConfig('CODIGO_PROYECTOR_VISIBLE', true));
+  async mostrarCodigoProyector(ronda, audicionNum) {
+    try {
+      return await this.post('mostrarCodigoProyector', { ronda, audicionNum });
+    } catch (error) {
+      if (String(error.message || '').includes('Acción POST no reconocida')) {
+        await this.actualizarConfig('CODIGO_PROYECTOR_RONDA', ronda);
+        await this.actualizarConfig('CODIGO_PROYECTOR_AUDICION', audicionNum);
+        return this.actualizarConfig('CODIGO_PROYECTOR_VISIBLE', true);
+      }
+      throw error;
+    }
   }
 
-  ocultarCodigoProyector() {
-    return this.actualizarConfig('CODIGO_PROYECTOR_VISIBLE', false);
+  async ocultarCodigoProyector() {
+    try {
+      return await this.post('ocultarCodigoProyector', {});
+    } catch (error) {
+      if (String(error.message || '').includes('Acción POST no reconocida')) {
+        await this.actualizarConfig('CODIGO_PROYECTOR_VISIBLE', false);
+        await this.actualizarConfig('CODIGO_PROYECTOR_RONDA', '');
+        return this.actualizarConfig('CODIGO_PROYECTOR_AUDICION', '');
+      }
+      throw error;
+    }
   }
 
   finalizarRonda(ronda) {

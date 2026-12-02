@@ -31,6 +31,13 @@ export function setupEventListeners() {
   currentAudicionIndex = appState.get().audicionActual || 1;
   bindRoundTimeline(DOM.get('selectRonda'));
   renderRoundTimeline();
+  appState.subscribe(state => {
+    const nextAudicion = Number(state.audicionActual);
+    if (Number.isInteger(nextAudicion) && nextAudicion > 0 && nextAudicion !== Number(currentAudicionIndex)) {
+      currentAudicionIndex = nextAudicion;
+      updateAuditionControls();
+    }
+  });
 
   // 1. CLICK EN PLAY / DETENER
   const btnPlay = DOM.get('btnPlay');
@@ -92,6 +99,9 @@ export function setupEventListeners() {
       const isRandomStart = chkRandom ? chkRandom.checked : true;
 
       try {
+        if (state.codigoRevelado) {
+          limpiarInformacionCancion(true);
+        }
         const commandId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
         projectorCommandId = commandId;
         projectorPlaybackStarted = false;
@@ -108,6 +118,7 @@ export function setupEventListeners() {
 
         isPlaying = true;
         setPlayButtonActive(true);
+        updateAuditionControls();
         setProjectorStatus(`⏳ Enviando audición ${currentAudicionIndex} al proyector...`);
         pollProjectorPlayback(commandId);
       } catch (error) {
@@ -118,6 +129,7 @@ export function setupEventListeners() {
                 ['loading', 'countdown', 'playing'].includes(current.data.status)) {
               isPlaying = true;
               setPlayButtonActive(true);
+              updateAuditionControls();
               setProjectorStatus('✅ La orden fue recibida; sincronizando con el proyector...');
               pollProjectorPlayback(projectorCommandId);
               return;
@@ -132,6 +144,7 @@ export function setupEventListeners() {
         setProjectorStatus('⚠️ No se pudo iniciar la reproducción en el proyector.');
         DOM.showToast(`No se pudo iniciar la audición: ${error.message}`, 'error', 5000);
         resetPlayButtonState();
+        updateAuditionControls();
       } finally {
         isRequestingPlayback = false;
         setPlayButtonLoading(false);
@@ -228,6 +241,10 @@ export function setupEventListeners() {
         DOM.showToast('Espera a que termine el audio antes de mostrar la información.', 'warning');
         return;
       }
+      if (!isCurrentAuditionPlayed(state)) {
+        DOM.showToast('Primero debe reproducirse la canción de esta audición.', 'warning');
+        return;
+      }
 
       btnMostrarCodigo.disabled = true;
       try {
@@ -238,10 +255,11 @@ export function setupEventListeners() {
           codigoReveladoAudicion: audicionNum
         });
         renderAudiciones(appState.get());
+        DOM.showToast('Código mostrado en el panel y en el proyector.', 'success', 2500);
       } catch (err) {
         console.error('Error al mostrar información de la canción en el proyector:', err);
         DOM.showToast('No se pudo mostrar la información: ' + err.message, 'error');
-        btnMostrarCodigo.disabled = false;
+        renderAudiciones(appState.get());
       }
     });
   }
@@ -279,6 +297,7 @@ export function setupEventListeners() {
       DOM.showLoading(`Cargando Ronda ${nuevaRonda}...`);
       try {
         currentAudicionIndex = 1;
+        limpiarInformacionCancion(Boolean(stateActual.codigoRevelado));
 
         if (nuevaRonda < rondaActiva) {
           const [audRes, resRes, respuestasRes] = await Promise.all([
@@ -466,7 +485,11 @@ export function setupEventListeners() {
           console.error('No se pudo ocultar la información en el proyector:', hideError);
           warningMessage = ' No se pudo confirmar que el proyector ocultara la información.';
         }
-        appState.set({ codigoRevelado: false });
+        appState.set({
+          codigoRevelado: false,
+          codigoReveladoRonda: null,
+          codigoReveladoAudicion: null
+        });
         renderAudiciones(appState.get());
 
         const nuevasRespuestas = respuestas.map(respuesta => ({
@@ -634,15 +657,30 @@ export function setupEventListeners() {
           api.getAlumnos(),
           api.getRespuestasRonda(ronda)
         ]);
+        await api.ocultarCodigoProyector().catch(() => {});
 
+        const reproducidasActuales = appState.get().audicionesReproducidas || {};
+        const reproducidasFiltradas = {};
+        Object.entries(reproducidasActuales).forEach(([key, val]) => {
+          const [rPart] = key.split('_');
+          if (Number(rPart) < Number(ronda)) reproducidasFiltradas[key] = val;
+        });
+
+        currentAudicionIndex = 1;
         appState.set({
+          audicionActual: 1,
           resultados: resNuevos.data || [],
           alumnos: alNuevos.data || [],
           respuestasAudicion: respuestasNuevas.data || [],
+          audicionesReproducidas: reproducidasFiltradas,
+          codigoRevelado: false,
+          codigoReveladoRonda: null,
+          codigoReveladoAudicion: null,
           rondaCerrada: false
         });
         actualizarEstiloBotonesProyector('AUDICION', modoBotones);
 
+        renderAudiciones(appState.get());
         renderAlumnos(appState.get());
         updateAuditionControls();
         renderRoundTimeline();
@@ -697,8 +735,51 @@ export function setupEventListeners() {
 // HELPERS INTERNOS DE AUDIO, AUDITORÍA Y UI
 // ==========================================
 
+function getAudicionKey(ronda, audicionNum) {
+  return `${Number(ronda)}_${Number(audicionNum)}`;
+}
+
+function isCurrentAuditionPlayed(state = appState.get()) {
+  const ronda = Number(state.rondaActual) || 1;
+  return Boolean((state.audicionesReproducidas || {})[getAudicionKey(ronda, currentAudicionIndex)]);
+}
+
+function marcarAudicionReproducida(ronda, audicionNum) {
+  const state = appState.get();
+  const key = getAudicionKey(ronda, audicionNum);
+  const nextReproducidas = { ...(state.audicionesReproducidas || {}), [key]: true };
+  appState.set({ audicionesReproducidas: nextReproducidas });
+  renderAudiciones(appState.get());
+  updateAuditionControls();
+}
+
+function limpiarInformacionCancion(ocultarEnServidor = false) {
+  appState.set({
+    codigoRevelado: false,
+    codigoReveladoRonda: null,
+    codigoReveladoAudicion: null
+  });
+  renderAudiciones(appState.get());
+  if (ocultarEnServidor) {
+    api.ocultarCodigoProyector().catch(err => {
+      console.warn('[PROYECTOR] No se pudo ocultar el código de la canción:', err);
+    });
+  }
+}
+
 function actualizarAudicionActualEnApp(num) {
-  appState.set({ audicionActual: num });
+  const prevState = appState.get();
+  appState.set({
+    audicionActual: num,
+    codigoRevelado: false,
+    codigoReveladoRonda: null,
+    codigoReveladoAudicion: null
+  });
+  if (prevState.codigoRevelado) {
+    api.ocultarCodigoProyector().catch(err => {
+      console.warn('[PROYECTOR] No se pudo ocultar el código al cambiar de audición:', err);
+    });
+  }
   renderAudiciones(appState.get());
   renderAlumnos(appState.get());
   const state = appState.get();
@@ -802,6 +883,7 @@ function updateAuditionControls() {
   const save = DOM.get('btnGuardarAciertos');
   const finalize = DOM.get('btnFinalizarRonda');
   const reset = DOM.get('btnResetRonda');
+  const revealBtn = document.getElementById('btn-mostrar-informacion-cancion');
   const status = document.getElementById('audicion-estado-guardado');
   if (historical) {
     if (play) play.disabled = true;
@@ -810,6 +892,7 @@ function updateAuditionControls() {
     if (save) save.disabled = true;
     if (finalize) finalize.disabled = true;
     if (reset) reset.disabled = true;
+    if (revealBtn) revealBtn.disabled = true;
     if (status) {
       status.textContent = `Consulta de Ronda ${round} · solo lectura`;
       status.className = 'text-xs mb-3 text-cyan-300';
@@ -821,6 +904,10 @@ function updateAuditionControls() {
   const dirty = isCurrentAuditionDirty(state);
   const complete = isRoundComplete(state);
   const closed = Boolean(state.rondaCerrada);
+  const played = isCurrentAuditionPlayed(state);
+  const revealed = Boolean(state.codigoRevelado) &&
+    Number(state.codigoReveladoRonda) === Number(round) &&
+    Number(state.codigoReveladoAudicion) === Number(currentAudicionIndex);
 
   if (play && !isPlaying) play.disabled = closed;
   if (reset) reset.disabled = false;
@@ -834,6 +921,11 @@ function updateAuditionControls() {
   }
   if (save) save.disabled = closed || isPlaying || getParticipantesRonda(state).length === 0;
   if (finalize) finalize.disabled = closed || isPlaying || !complete;
+  if (revealBtn) {
+    revealBtn.disabled = closed || isPlaying || !played || revealed;
+    revealBtn.classList.toggle('opacity-50', revealBtn.disabled);
+    revealBtn.classList.toggle('cursor-not-allowed', revealBtn.disabled);
+  }
   if (status) {
     if (closed) status.textContent = 'Ronda finalizada';
     else if (isPlaying) status.textContent = 'Audio en curso';
@@ -912,22 +1004,32 @@ function pollProjectorPlayback(commandId) {
       }
       setProjectorStatus('🔊 Audición reproduciéndose desde el proyector.');
     } else if (state.status === 'completed') {
+      const targetRound = Number(state.ronda) || Number(appState.get().rondaActual) || 1;
+      const targetAudition = Number(state.audicionNum) || currentAudicionIndex;
       finalizarYRegistrarReproduccion(true, state);
       finalizarEstadoRemoto();
-      DOM.showToast(`Audición ${currentAudicionIndex} finalizada. Verifica y guarda las respuestas.`, 'info', 3000);
-      updateAuditionControls();
+      marcarAudicionReproducida(targetRound, targetAudition);
+      DOM.showToast(`Audición ${currentAudicionIndex} finalizada. Ya puedes mostrar el código y guardar respuestas.`, 'info', 3500);
       return;
     } else if (state.status === 'error') {
       finalizarYRegistrarReproduccion(false, state);
       finalizarEstadoRemoto();
       setProjectorStatus(`⚠️ Error en el proyector: ${state.error || 'no se pudo reproducir el audio.'}`);
       DOM.showToast(`Error de reproducción en el proyector: ${state.error || 'audio no disponible.'}`, 'error', 5000);
+      updateAuditionControls();
       return;
     } else if (state.status === 'cancelled') {
+      const hadPlayed = projectorPlaybackStarted || Number(state.playedDuration) > 0;
+      const targetRound = Number(state.ronda) || Number(appState.get().rondaActual) || 1;
+      const targetAudition = Number(state.audicionNum) || currentAudicionIndex;
       finalizarYRegistrarReproduccion(false, state);
       finalizarEstadoRemoto();
+      if (hadPlayed) {
+        marcarAudicionReproducida(targetRound, targetAudition);
+      } else {
+        updateAuditionControls();
+      }
       setProjectorStatus('Audición detenida.');
-      updateAuditionControls();
       return;
     }
   }).catch(error => {
@@ -1048,12 +1150,11 @@ function actualizarEstadoRegistroInicio() {
     minute: '2-digit',
     second: '2-digit'
   }).format(playStartTime || new Date());
-  const cancion = currentPlayingAudData.cancionNombre || `Composición #${currentPlayingAudData.cancionId}`;
   const range = document.getElementById('admin-log-range');
   if (range) range.textContent = `de ${inicio}s a ${fin}s`;
 
   logStatusEl.textContent =
-    `⏱ Reproducción iniciada: ${cancion} · Ronda ${state.rondaActual || 1}, audición ${currentAudicionIndex} · ` +
+    `⏱ Reproducción iniciada · Ronda ${state.rondaActual || 1}, audición ${currentAudicionIndex} · ` +
     `de ${inicio}s a ${fin}s · ${hora}. Se guardará en la base de datos al finalizar.`;
 }
 

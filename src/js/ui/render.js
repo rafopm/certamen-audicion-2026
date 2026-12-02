@@ -298,6 +298,8 @@ export function renderAudiciones(arg1, arg2) {
   let ronda = 1;
   let audicionActualNum = 1;
   let soloLectura = false;
+  let rondaCerrada = false;
+  let audicionReproducida = false;
   let codigoRevelado = false;
 
   if (arg1 && arg1.rondaActual !== undefined) {
@@ -305,10 +307,15 @@ export function renderAudiciones(arg1, arg2) {
     audiciones = arg1.audicionesRonda || arg1.audiciones || [];
     audicionActualNum = arg1.audicionActual || 1;
     soloLectura = Boolean(arg1.soloLectura);
-    codigoRevelado = Boolean(arg1.codigoRevelado) &&
+    rondaCerrada = Boolean(arg1.rondaCerrada);
+    const reproducidas = arg1.audicionesReproducidas || {};
+    audicionReproducida = Boolean(reproducidas[`${Number(ronda)}_${Number(audicionActualNum)}`]);
+    codigoRevelado = audicionReproducida &&
+      Boolean(arg1.codigoRevelado) &&
       Number(arg1.codigoReveladoRonda) === Number(ronda) &&
       Number(arg1.codigoReveladoAudicion) === Number(audicionActualNum) &&
-      !soloLectura;
+      !soloLectura &&
+      !rondaCerrada;
   } else {
     audiciones = Array.isArray(arg1) ? arg1 : [];
     ronda = arg2 || 1;
@@ -322,12 +329,13 @@ export function renderAudiciones(arg1, arg2) {
     audicionNumEl.textContent = String(audicionActualNum);
   }
 
-  // Buscar audición actual para mostrar el código de validación al jurado
-  const audData = audiciones.find(a => a.audicionNum === audicionActualNum) || audiciones[audicionActualNum - 1];
+  // Buscar audición actual; su información solo se muestra tras reproducir y revelar
+  const audData = audiciones.find(a => Number(a.audicionNum) === Number(audicionActualNum)) || audiciones[audicionActualNum - 1];
 
   const nombreEl = document.getElementById('admin-cancion-nombre');
   const codigoEl = document.getElementById('admin-cancion-codigo');
   const infoCancion = document.getElementById('admin-info-cancion');
+  const placeholderEl = document.getElementById('admin-info-cancion-placeholder');
   const btnMostrarCodigo = document.getElementById('btn-mostrar-informacion-cancion');
   const duracionEl = document.getElementById('admin-seg-duracion');
   const configRonda = CONFIG.ROUNDS[ronda] || { duracion: 40, audiciones: 4 };
@@ -336,18 +344,35 @@ export function renderAudiciones(arg1, arg2) {
   if (badgeRango) {
     badgeRango.textContent = `📍 Rango: de 0s a ${configRonda.duracion || 40}s`;
   }
-  if (nombreEl) {
-    nombreEl.textContent = audData ? (audData.cancionNombre || `Composición #${audData.cancionId}`) : 'Composición no asignada';
-  }
   if (infoCancion) {
     infoCancion.classList.toggle('hidden', !codigoRevelado);
   }
   if (codigoEl) {
-    codigoEl.textContent = audData ? (audData.cancionCodigo || '----') : '----';
+    codigoEl.textContent = codigoRevelado && audData ? (audData.cancionCodigo || '----') : '';
+  }
+  if (nombreEl) {
+    nombreEl.textContent = codigoRevelado && audData
+      ? (audData.cancionNombre || `Composición #${audData.cancionId}`)
+      : '';
+  }
+  if (placeholderEl) {
+    placeholderEl.classList.toggle('hidden', codigoRevelado);
+    if (!codigoRevelado) {
+      if (soloLectura || rondaCerrada) {
+        placeholderEl.textContent = '🔒 Información oculta en esta vista.';
+      } else if (!audData || (!audData.cancionCodigo && !audData.cancionNombre)) {
+        placeholderEl.textContent = '⚠️ No hay una canción asignada para esta audición.';
+      } else if (!audicionReproducida) {
+        placeholderEl.textContent = '🔒 Reproduce la audición primero para habilitar el botón y ver el código.';
+      } else {
+        placeholderEl.textContent = '🎧 Audición reproducida. Pulsa «Mostrar información de la canción» para revelar el código aquí y en el proyector.';
+      }
+    }
   }
   if (btnMostrarCodigo) {
-    btnMostrarCodigo.disabled = soloLectura || Boolean(arg1.rondaCerrada) ||
-      !audData || (!audData.cancionCodigo && !audData.cancionNombre) || codigoRevelado;
+    btnMostrarCodigo.disabled = soloLectura || rondaCerrada ||
+      !audData || (!audData.cancionCodigo && !audData.cancionNombre) ||
+      !audicionReproducida || codigoRevelado;
     btnMostrarCodigo.classList.toggle('opacity-50', btnMostrarCodigo.disabled);
     btnMostrarCodigo.classList.toggle('cursor-not-allowed', btnMostrarCodigo.disabled);
     const label = btnMostrarCodigo.querySelector('[data-label]');
