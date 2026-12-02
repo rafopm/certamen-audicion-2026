@@ -28,6 +28,7 @@ export async function initApp() {
     let respuestasAudicion = [];
     let rondaActual = 1;
     let rondaCerrada = false;
+    let estadoCertamen = null;
 
     try {
       const [configRes, cancionesRes, alumnosRes, estadoRes] = await Promise.all([
@@ -45,6 +46,7 @@ export async function initApp() {
       alumnos = alumnosRes.data || [];
 
       if (estadoRes && estadoRes.data) {
+        estadoCertamen = estadoRes.data;
         rondaActual = estadoRes.data.rondaActual || 1;
         rondaCerrada = Boolean(estadoRes.data.rondaCerrada);
       }
@@ -78,6 +80,14 @@ export async function initApp() {
       audicionesRonda: audiciones,
       resultados: resultados,
       respuestasAudicion: respuestasAudicion,
+      codigoRevelado: Boolean(
+        estadoCertamen &&
+        estadoCertamen.codigoProyectorVisible &&
+        Number(estadoCertamen.codigoProyectorRonda) === Number(rondaActual) &&
+        Number(estadoCertamen.codigoProyectorAudicion) === 1
+      ),
+      codigoReveladoRonda: estadoCertamen ? estadoCertamen.codigoProyectorRonda : null,
+      codigoReveladoAudicion: estadoCertamen ? estadoCertamen.codigoProyectorAudicion : null,
       isLoading: false
     });
 

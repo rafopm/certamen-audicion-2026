@@ -43,6 +43,8 @@ const elLiveIndicator = document.getElementById('proj-live-status');
 const elAudio = document.getElementById('proj-audio');
 const elAudioStatus = document.getElementById('proj-audio-status');
 const btnActivateAudio = document.getElementById('btn-audio-activate');
+const elCodigoRevelado = document.getElementById('proj-codigo-revelado');
+const elCodigoValor = document.getElementById('proj-codigo-valor');
 
 // Vistas
 const viewAudicion = document.getElementById('view-modo-audicion');
@@ -638,6 +640,20 @@ function renderEstado(estado) {
   // Si no está corriendo el contador en vivo, muestra la duración configurada
   if (elTimer && !elTimer.dataset.running) {
     elTimer.textContent = String(configRonda.duracion);
+  }
+
+  const codigoVisible = estado.codigoProyectorVisible &&
+    Number(estado.codigoProyectorRonda) === Number(ronda);
+  const audicionRevelada = (estado.audicionesRonda || []).find(
+    audicion => Number(audicion.audicionNum) === Number(estado.codigoProyectorAudicion)
+  );
+  if (elCodigoRevelado) {
+    elCodigoRevelado.classList.toggle('hidden', !codigoVisible || !audicionRevelada);
+  }
+  if (elCodigoValor) {
+    elCodigoValor.textContent = codigoVisible && audicionRevelada
+      ? audicionRevelada.cancionCodigo || ''
+      : '';
   }
 }
 

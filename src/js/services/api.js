@@ -147,6 +147,10 @@ class ApiClient {
     return this.post('actualizarModoProyector', { modo });
   }
 
+  mostrarCodigoProyector(ronda, audicionNum) {
+    return this.post('mostrarCodigoProyector', { ronda, audicionNum });
+  }
+
   finalizarRonda(ronda) {
     return this.post('finalizarRonda', { ronda });
   }

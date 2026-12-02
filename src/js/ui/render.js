@@ -298,12 +298,17 @@ export function renderAudiciones(arg1, arg2) {
   let ronda = 1;
   let audicionActualNum = 1;
   let soloLectura = false;
+  let codigoRevelado = false;
 
   if (arg1 && arg1.rondaActual !== undefined) {
     ronda = arg1.rondaActual;
     audiciones = arg1.audicionesRonda || arg1.audiciones || [];
     audicionActualNum = arg1.audicionActual || 1;
     soloLectura = Boolean(arg1.soloLectura);
+    codigoRevelado = Boolean(arg1.codigoRevelado) &&
+      Number(arg1.codigoReveladoRonda) === Number(ronda) &&
+      Number(arg1.codigoReveladoAudicion) === Number(audicionActualNum) &&
+      !soloLectura;
   } else {
     audiciones = Array.isArray(arg1) ? arg1 : [];
     ronda = arg2 || 1;
@@ -322,6 +327,7 @@ export function renderAudiciones(arg1, arg2) {
 
   const nombreEl = document.getElementById('admin-cancion-nombre');
   const codigoEl = document.getElementById('admin-cancion-codigo');
+  const btnMostrarCodigo = document.getElementById('btn-mostrar-codigo');
   const duracionEl = document.getElementById('admin-seg-duracion');
   const configRonda = CONFIG.ROUNDS[ronda] || { duracion: 40, audiciones: 4 };
   const badgeRango = document.getElementById('badge-rango-reproduccion');
@@ -334,6 +340,18 @@ export function renderAudiciones(arg1, arg2) {
   }
   if (codigoEl) {
     codigoEl.textContent = audData ? (audData.cancionCodigo || '----') : '----';
+    codigoEl.classList.toggle('hidden', !codigoRevelado);
+    if (codigoEl.parentElement) {
+      codigoEl.parentElement.classList.toggle('hidden', !codigoRevelado);
+    }
+  }
+  if (btnMostrarCodigo) {
+    btnMostrarCodigo.disabled = soloLectura || Boolean(arg1.rondaCerrada) ||
+      !audData || !audData.cancionCodigo || codigoRevelado;
+    btnMostrarCodigo.classList.toggle('opacity-50', btnMostrarCodigo.disabled);
+    btnMostrarCodigo.classList.toggle('cursor-not-allowed', btnMostrarCodigo.disabled);
+    const label = btnMostrarCodigo.querySelector('[data-label]');
+    if (label) label.textContent = codigoRevelado ? 'Código mostrado' : 'Mostrar código';
   }
   if (duracionEl) {
     duracionEl.textContent = String(configRonda.duracion || 40);

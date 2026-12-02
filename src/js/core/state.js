@@ -15,6 +15,9 @@ class AppState {
       configRonda: null,
       resultados: {},
       respuestasAudicion: [],
+      codigoRevelado: false,
+      codigoReveladoRonda: null,
+      codigoReveladoAudicion: null,
       isLoading: false,
       error: null
     };

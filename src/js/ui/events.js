@@ -209,6 +209,42 @@ export function setupEventListeners() {
     }
   });
 
+  const btnMostrarCodigo = document.getElementById('btn-mostrar-codigo');
+  if (btnMostrarCodigo) {
+    btnMostrarCodigo.addEventListener('click', async () => {
+      const state = appState.get();
+      const ronda = Number(state.rondaActual) || 1;
+      const audicionNum = currentAudicionIndex;
+      if (isHistoricalRoundView(state)) {
+        DOM.showToast('No se puede mostrar el código de una ronda histórica.', 'warning');
+        return;
+      }
+      if (state.rondaCerrada) {
+        DOM.showToast('No se puede mostrar el código de una ronda finalizada.', 'warning');
+        return;
+      }
+      if (isPlaying) {
+        DOM.showToast('Espera a que termine el audio antes de mostrar el código.', 'warning');
+        return;
+      }
+
+      btnMostrarCodigo.disabled = true;
+      try {
+        await api.mostrarCodigoProyector(ronda, audicionNum);
+        appState.set({
+          codigoRevelado: true,
+          codigoReveladoRonda: ronda,
+          codigoReveladoAudicion: audicionNum
+        });
+        renderAudiciones(appState.get());
+      } catch (err) {
+        console.error('Error al mostrar el código en el proyector:', err);
+        DOM.showToast('No se pudo mostrar el código: ' + err.message, 'error');
+        btnMostrarCodigo.disabled = false;
+      }
+    });
+  }
+
   // 4. CAMBIO DE RONDA (SECUENCIA)
   const selectRonda = DOM.get('selectRonda');
   if (selectRonda) {
@@ -419,6 +455,8 @@ export function setupEventListeners() {
           audicionNum,
           respuestas
         });
+        appState.set({ codigoRevelado: false });
+        renderAudiciones(appState.get());
 
         const [respuestasRes, resultadosRes] = await Promise.all([
           api.getRespuestasRonda(ronda),

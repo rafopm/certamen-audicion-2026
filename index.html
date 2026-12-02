@@ -96,9 +96,12 @@
             <span id="admin-cancion-nombre" class="font-bold text-base md:text-lg text-white font-display leading-tight">Cargando composición...</span>
           </div>
           <div class="bg-yellow-500 text-slate-950 font-black text-xl md:text-2xl px-4 py-1 rounded-lg shadow tracking-wider">
-            <span id="admin-cancion-codigo">----</span>
+            <span id="admin-cancion-codigo" class="hidden">----</span>
           </div>
         </div>
+        <button id="btn-mostrar-codigo" disabled class="mt-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black px-3 py-1.5 rounded-lg text-xs shadow transition cursor-pointer disabled:cursor-not-allowed">
+          🔑 <span data-label>Mostrar código</span>
+        </button>
         <div id="admin-log-status" class="text-[10px] text-slate-400 mt-1.5">
           ⏱ Registro automático en la base de datos: <span id="admin-log-range">pendiente de reproducción</span> con fecha y hora
           <div id="admin-log-message" aria-live="polite"></div>
