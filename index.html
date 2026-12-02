@@ -10,9 +10,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   
   <!-- Estilos personalizados -->
-  <script type="module" crossorigin src="/certamen-audicion-2026/assets/main-CaM7Wyxg.js"></script>
-  <link rel="modulepreload" crossorigin href="/certamen-audicion-2026/assets/formatters-CwHejOBa.js">
-  <link rel="stylesheet" crossorigin href="/certamen-audicion-2026/assets/formatters-B1DL2KT1.css">
+  <script type="module" crossorigin src="/certamen-audicion-2026/assets/main-CUQpYrn5.js"></script>
+  <link rel="modulepreload" crossorigin href="/certamen-audicion-2026/assets/validators-CbtHnnZD.js">
+  <link rel="stylesheet" crossorigin href="/certamen-audicion-2026/assets/validators-DaWqvr8g.css">
 </head>
 <body class="bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 min-h-screen text-white flex flex-col justify-between selection:bg-yellow-400 selection:text-slate-950">
   
@@ -69,11 +69,15 @@
           🏆 Ver Ranking Final y Podio
         </button>
       </div>
+      <label class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-[11px] font-semibold text-slate-200 cursor-pointer">
+        <input id="chk-voz-en-off" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-900 text-yellow-500 focus:ring-yellow-400 cursor-pointer">
+        <span>🔇 Voz en off (solo texto)</span>
+      </label>
     </section>
 
     <!-- Selector de Ronda y Secuencia -->
     <section id="round-selector" class="mb-3 bg-slate-900/90 border border-blue-900 p-3 rounded-xl shadow-lg">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="hidden flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm md:text-base font-bold text-yellow-300">Rondas del certamen</h2>
         <div class="flex items-center gap-2">
           <label for="select-ronda" class="text-[11px] text-slate-400">Seleccionada</label>
@@ -89,18 +93,27 @@
     <!-- Control de audición y validación de código para el jurado -->
     <section id="audio-section" class="mb-3 bg-gradient-to-br from-slate-900 to-blue-950 border border-blue-800/80 p-3 md:p-4 rounded-xl shadow-xl grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] items-center gap-3 relative overflow-hidden">
       <div id="admin-validacion-pizarra" class="p-3 bg-slate-950/90 border border-yellow-500/50 rounded-xl shadow-lg">
-        <div class="text-[10px] text-yellow-300 font-bold uppercase tracking-wider mb-1">
-          🔑 Respuesta esperada en pizarras
+        <div class="text-[10px] text-yellow-300 font-bold uppercase tracking-wider mb-1.5">
+          🔑 Validación de respuesta en pizarras
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="min-w-0">
-            <span class="text-[10px] text-slate-400 block">Obra</span>
-            <span id="admin-cancion-nombre" class="font-bold text-base md:text-lg text-white font-display leading-tight">Cargando composición...</span>
-          </div>
-          <div class="bg-yellow-500 text-slate-950 font-black text-xl md:text-2xl px-4 py-1 rounded-lg shadow tracking-wider">
-            <span id="admin-cancion-codigo">----</span>
+        <div id="admin-info-cancion-placeholder" class="text-xs text-slate-300 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-2">
+          🔒 Reproduce la audición primero para habilitar el botón y ver el código.
+        </div>
+        <div id="admin-info-cancion" class="hidden">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-yellow-500/40 rounded-lg px-3 py-2">
+            <div>
+              <span class="text-[10px] text-yellow-300/90 uppercase font-bold block tracking-wider">Código de la canción</span>
+              <span id="admin-cancion-codigo" class="inline-block mt-0.5 bg-yellow-500 text-slate-950 font-black font-mono text-2xl md:text-3xl px-4 py-1 rounded-lg shadow tracking-widest"></span>
+            </div>
+            <div class="min-w-0 text-left sm:text-right">
+              <span class="text-[10px] text-slate-400 block">Referencia (Obra)</span>
+              <span id="admin-cancion-nombre" class="font-medium text-xs md:text-sm text-slate-300 leading-tight"></span>
+            </div>
           </div>
         </div>
+        <button id="btn-mostrar-informacion-cancion" disabled class="mt-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black px-3 py-1.5 rounded-lg text-xs shadow transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          🔑 <span data-label>Mostrar información de la canción</span>
+        </button>
         <div id="admin-log-status" class="text-[10px] text-slate-400 mt-1.5">
           ⏱ Registro automático en la base de datos: <span id="admin-log-range">pendiente de reproducción</span> con fecha y hora
           <div id="admin-log-message" aria-live="polite"></div>
