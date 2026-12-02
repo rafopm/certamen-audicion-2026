@@ -113,6 +113,19 @@ async function updateProyector() {
 
     if (estadoRes && estadoRes.data) {
       const estado = estadoRes.data;
+      if (estado.codigoProyectorVisible === undefined) {
+        estado.codigoProyectorVisible = false;
+        try {
+          const configRes = await api.getConfig();
+          const config = configRes.data || {};
+          estado.codigoProyectorVisible = config.CODIGO_PROYECTOR_VISIBLE === true ||
+            String(config.CODIGO_PROYECTOR_VISIBLE).toUpperCase() === 'TRUE';
+          estado.codigoProyectorRonda = config.CODIGO_PROYECTOR_RONDA;
+          estado.codigoProyectorAudicion = config.CODIGO_PROYECTOR_AUDICION;
+        } catch (error) {
+          console.warn('[PROYECTOR] No se pudo consultar la información de la canción:', error);
+        }
+      }
       renderEstado(estado);
       sincronizarReproduccion(estado.reproduccionProyector);
 
@@ -649,6 +662,12 @@ function renderEstado(estado) {
   );
   if (elCodigoRevelado) {
     elCodigoRevelado.classList.toggle('hidden', !codigoVisible || !audicionRevelada);
+  }
+  const elNombreCancion = document.getElementById('proj-cancion-nombre');
+  if (elNombreCancion) {
+    elNombreCancion.textContent = codigoVisible && audicionRevelada
+      ? audicionRevelada.cancionNombre || ''
+      : '';
   }
   if (elCodigoValor) {
     elCodigoValor.textContent = codigoVisible && audicionRevelada

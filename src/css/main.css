@@ -88,8 +88,264 @@ button, select, input {
   box-shadow: 0 -12px 32px rgba(2, 6, 23, 0.42);
 }
 
+.projector-body {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(30, 64, 135, 0.48), transparent 55%),
+    radial-gradient(ellipse at 12% 80%, rgba(124, 58, 237, 0.13), transparent 35%),
+    radial-gradient(ellipse at 90% 15%, rgba(14, 165, 233, 0.12), transparent 32%),
+    #030712;
+}
+
+.projector-body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(147, 197, 253, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(147, 197, 253, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  content: "";
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+.projector-main {
+  padding-top: 0.5rem;
+  padding-bottom: 5rem;
+}
+
+.projector-header {
+  position: relative;
+  z-index: 1;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.28);
+  background: linear-gradient(100deg, rgba(8, 24, 58, 0.97), rgba(15, 23, 42, 0.92) 52%, rgba(8, 24, 58, 0.97));
+  box-shadow: 0 12px 38px rgba(2, 6, 23, 0.35);
+}
+
+.projector-logo-frame {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  border-radius: 1rem;
+  background: linear-gradient(145deg, rgba(250, 204, 21, 0.16), rgba(30, 58, 138, 0.35));
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.12), inset 0 0 18px rgba(250, 204, 21, 0.08);
+}
+
+.projector-title {
+  filter: drop-shadow(0 2px 14px rgba(250, 204, 21, 0.18));
+}
+
+.projector-round > div {
+  border-color: rgba(250, 204, 21, 0.32);
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 0 30px rgba(37, 99, 235, 0.1);
+}
+
+.projector-kicker {
+  display: block;
+  color: #fde68a;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+}
+
+.projector-clock-shell {
+  position: relative;
+  display: grid;
+  width: min(62vw, 390px, 39vh);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  place-items: center;
+  border: 1px solid rgba(96, 165, 250, 0.26);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(15, 23, 42, 0.96) 52%, rgba(30, 58, 138, 0.34) 73%, transparent 74%),
+    conic-gradient(from 25deg, transparent, rgba(250, 204, 21, 0.58), transparent 28%, rgba(56, 189, 248, 0.48), transparent 68%);
+  box-shadow: 0 0 80px rgba(37, 99, 235, 0.2), inset 0 0 48px rgba(30, 64, 175, 0.2);
+}
+
+.projector-clock-shell::before,
+.projector-clock-shell::after {
+  position: absolute;
+  inset: -11px;
+  border: 1px solid rgba(125, 211, 252, 0.19);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.projector-clock-shell::before {
+  border-top-color: rgba(250, 204, 21, 0.8);
+  border-right-color: rgba(250, 204, 21, 0.38);
+  animation: projectorOrbit 18s linear infinite;
+}
+
+.projector-clock-shell::after {
+  inset: 7px;
+  border-bottom-color: rgba(56, 189, 248, 0.58);
+  border-left-color: rgba(56, 189, 248, 0.25);
+  animation: projectorOrbit 24s linear infinite reverse;
+}
+
+.projector-clock-face {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 86%;
+  height: 86%;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, rgba(30, 41, 59, 0.85), rgba(2, 6, 23, 0.96) 70%);
+  box-shadow: inset 0 0 35px rgba(30, 64, 175, 0.14);
+}
+
+.projector-clock-overline,
+.projector-clock-caption {
+  color: rgba(191, 219, 254, 0.7);
+  font-size: clamp(0.55rem, 1.5vw, 0.72rem);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+}
+
+.projector-clock-caption {
+  color: rgba(253, 224, 71, 0.76);
+}
+
+#proj-timer {
+  margin: 0.05em 0;
+  color: #fef08a;
+  font-size: clamp(7rem, 19vw, 10.5rem);
+  line-height: 0.95;
+  text-shadow: 0 0 18px rgba(250, 204, 21, 0.4), 0 0 55px rgba(250, 204, 21, 0.22);
+}
+
+.sound-waves:not(.sound-waves-compact) {
+  height: 48px;
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.4));
+}
+
+.projector-instruction {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.7);
+}
+
+.projector-audio-status {
+  min-height: 1.4rem;
+  color: #fde68a;
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.2);
+}
+
+.projector-song-reveal {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid rgba(253, 224, 71, 0.62);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(250, 204, 21, 0.22), transparent 62%),
+    linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(7, 18, 43, 0.96));
+  box-shadow: 0 0 55px rgba(250, 204, 21, 0.12), 0 20px 60px rgba(2, 6, 23, 0.48), inset 0 1px rgba(255, 255, 255, 0.08);
+  animation: revealCard 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.projector-song-symbol {
+  position: absolute;
+  top: -1.6rem;
+  right: 1rem;
+  color: rgba(253, 224, 71, 0.13);
+  font-family: var(--font-display);
+  font-size: 9rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.projector-song-name {
+  position: relative;
+  margin-top: 0.55rem;
+  color: #fff7cc;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 4vw, 2.4rem);
+  font-weight: 900;
+  line-height: 1.12;
+  text-wrap: balance;
+  text-shadow: 0 0 24px rgba(250, 204, 21, 0.17);
+}
+
+.projector-code-divider {
+  width: min(9rem, 40%);
+  height: 1px;
+  margin: 1rem auto 0.8rem;
+  background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.8), transparent);
+}
+
+.projector-code-label {
+  color: rgba(191, 219, 254, 0.72);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+}
+
+.projector-song-code {
+  margin-top: 0.15rem;
+  color: #facc15;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(2.5rem, 9vw, 4.7rem);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1.08;
+  text-shadow: 0 0 24px rgba(250, 204, 21, 0.36);
+}
+
+@keyframes projectorOrbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes revealCard {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @media (max-width: 640px) {
   .projector-dock > div {
     justify-content: center;
+  }
+
+  .projector-clock-shell {
+    width: min(68vw, 300px, 37vh);
+  }
+}
+
+@media (max-height: 700px) {
+  .projector-main {
+    justify-content: flex-start;
+  }
+
+  .projector-round {
+    margin-top: 0.15rem;
+    margin-bottom: 0.15rem;
+  }
+
+  .projector-round > div {
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+  }
+
+  .projector-clock-shell {
+    width: min(55vw, 290px, 35vh);
+    margin-top: 0.35rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .sound-waves:not(.sound-waves-compact) {
+    height: 30px;
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
   }
 }

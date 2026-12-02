@@ -29,6 +29,14 @@ export async function initApp() {
     let rondaActual = 1;
     let rondaCerrada = false;
     let estadoCertamen = null;
+    let appConfig = {};
+
+    try {
+      await api.ocultarCodigoProyector();
+    } catch (error) {
+      console.error('[APP] No se pudo ocultar la información de una sesión anterior:', error);
+      DOM.showToast('No se pudo limpiar la información anterior del proyector.', 'warning', 5000);
+    }
 
     try {
       const [configRes, cancionesRes, alumnosRes, estadoRes] = await Promise.all([
@@ -41,7 +49,8 @@ export async function initApp() {
         api.getEstadoCertamen().catch(() => ({ data: null }))
       ]);
 
-      CONFIG.syncFromBackend(configRes.data || {});
+      appConfig = configRes.data || {};
+      CONFIG.syncFromBackend(appConfig);
       canciones = cancionesRes.data || [];
       alumnos = alumnosRes.data || [];
 
@@ -80,14 +89,9 @@ export async function initApp() {
       audicionesRonda: audiciones,
       resultados: resultados,
       respuestasAudicion: respuestasAudicion,
-      codigoRevelado: Boolean(
-        estadoCertamen &&
-        estadoCertamen.codigoProyectorVisible &&
-        Number(estadoCertamen.codigoProyectorRonda) === Number(rondaActual) &&
-        Number(estadoCertamen.codigoProyectorAudicion) === 1
-      ),
-      codigoReveladoRonda: estadoCertamen ? estadoCertamen.codigoProyectorRonda : null,
-      codigoReveladoAudicion: estadoCertamen ? estadoCertamen.codigoProyectorAudicion : null,
+      codigoRevelado: false,
+      codigoReveladoRonda: null,
+      codigoReveladoAudicion: null,
       isLoading: false
     });
 

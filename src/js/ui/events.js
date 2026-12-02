@@ -21,6 +21,7 @@ let projectorCommandId = null;
 let projectorPollTimeout = null;
 let projectorPlaybackStarted = false;
 let projectorStopPending = false;
+let isSavingResponses = false;
 
 /**
  * Configura todos los event listeners de la aplicación
@@ -209,22 +210,22 @@ export function setupEventListeners() {
     }
   });
 
-  const btnMostrarCodigo = document.getElementById('btn-mostrar-codigo');
+  const btnMostrarCodigo = document.getElementById('btn-mostrar-informacion-cancion');
   if (btnMostrarCodigo) {
     btnMostrarCodigo.addEventListener('click', async () => {
       const state = appState.get();
       const ronda = Number(state.rondaActual) || 1;
       const audicionNum = currentAudicionIndex;
       if (isHistoricalRoundView(state)) {
-        DOM.showToast('No se puede mostrar el código de una ronda histórica.', 'warning');
+        DOM.showToast('No se puede mostrar información de una ronda histórica.', 'warning');
         return;
       }
       if (state.rondaCerrada) {
-        DOM.showToast('No se puede mostrar el código de una ronda finalizada.', 'warning');
+        DOM.showToast('No se puede mostrar información de una ronda finalizada.', 'warning');
         return;
       }
       if (isPlaying) {
-        DOM.showToast('Espera a que termine el audio antes de mostrar el código.', 'warning');
+        DOM.showToast('Espera a que termine el audio antes de mostrar la información.', 'warning');
         return;
       }
 
@@ -238,8 +239,8 @@ export function setupEventListeners() {
         });
         renderAudiciones(appState.get());
       } catch (err) {
-        console.error('Error al mostrar el código en el proyector:', err);
-        DOM.showToast('No se pudo mostrar el código: ' + err.message, 'error');
+        console.error('Error al mostrar información de la canción en el proyector:', err);
+        DOM.showToast('No se pudo mostrar la información: ' + err.message, 'error');
         btnMostrarCodigo.disabled = false;
       }
     });
@@ -409,6 +410,7 @@ export function setupEventListeners() {
   const btnGuardarAciertos = DOM.get('btnGuardarAciertos');
   if (btnGuardarAciertos) {
     btnGuardarAciertos.addEventListener('click', async () => {
+      if (isSavingResponses) return;
       const state = appState.get();
       if (isHistoricalRoundView(state)) {
         DOM.showToast('Las rondas históricas son de solo lectura.', 'warning');
@@ -434,7 +436,7 @@ export function setupEventListeners() {
           return {
             alumnoId: alumno.id,
             respuesta,
-            correcto: respuesta !== '' && Boolean(checkbox && checkbox.checked)
+            correcto: Boolean(checkbox && checkbox.checked)
           };
         });
       } catch (err) {
@@ -448,6 +450,8 @@ export function setupEventListeners() {
         return;
       }
 
+      isSavingResponses = true;
+      btnGuardarAciertos.disabled = true;
       DOM.showLoading('Guardando respuestas de esta audición...');
       try {
         await api.guardarRespuestasAudicion({
@@ -455,31 +459,67 @@ export function setupEventListeners() {
           audicionNum,
           respuestas
         });
+        let warningMessage = '';
+        try {
+          await api.ocultarCodigoProyector();
+        } catch (hideError) {
+          console.error('No se pudo ocultar la información en el proyector:', hideError);
+          warningMessage = ' No se pudo confirmar que el proyector ocultara la información.';
+        }
         appState.set({ codigoRevelado: false });
         renderAudiciones(appState.get());
 
-        const [respuestasRes, resultadosRes] = await Promise.all([
-          api.getRespuestasRonda(ronda),
-          api.getResultados(ronda)
-        ]);
-        appState.set({
-          respuestasAudicion: respuestasRes.data || [],
-          resultados: resultadosRes.data || []
-        });
+        const nuevasRespuestas = respuestas.map(respuesta => ({
+          ...respuesta,
+          ronda,
+          audicionNum
+        }));
+        const respuestasExistentes = (appState.get().respuestasAudicion || []).filter(
+          respuesta => Number(respuesta.ronda) !== Number(ronda) ||
+            Number(respuesta.audicionNum) !== Number(audicionNum)
+        );
+        appState.set({ respuestasAudicion: [...respuestasExistentes, ...nuevasRespuestas] });
+        try {
+          const [respuestasRes, resultadosRes] = await Promise.all([
+            api.getRespuestasRonda(ronda),
+            api.getResultados(ronda)
+          ]);
+          appState.set({
+            respuestasAudicion: respuestasRes.data || [],
+            resultados: resultadosRes.data || []
+          });
+        } catch (refreshError) {
+          console.error('No se pudieron actualizar las respuestas recién guardadas:', refreshError);
+          warningMessage += ' Se guardaron las respuestas, pero no se pudo actualizar el resumen desde el servidor.';
+        }
         renderAlumnos(appState.get());
         renderAudiciones(appState.get());
         updateAuditionControls();
         const correctos = respuestas.filter(respuesta => respuesta.correcto).length;
-        DOM.showToast(
-          `Audición ${audicionNum} guardada: ${correctos} correctas y ${respuestas.length - correctos} errores.`,
-          'success',
-          4500
-        );
+        const totalAudiciones = (CONFIG.ROUNDS[ronda] || {}).audiciones || audicionNum;
+        if (audicionNum < totalAudiciones) {
+          currentAudicionIndex = audicionNum + 1;
+          actualizarAudicionActualEnApp(currentAudicionIndex);
+          updateAuditionControls();
+          DOM.showToast(
+            `Audición ${audicionNum} guardada (${correctos} aciertos). Pasando a la audición ${currentAudicionIndex}.${warningMessage}`,
+            warningMessage ? 'warning' : 'success',
+            5000
+          );
+        } else {
+          DOM.showToast(
+            `¡Audiciones de la Ronda ${ronda} finalizadas! ${correctos} aciertos en la última audición.${warningMessage}`,
+            warningMessage ? 'warning' : 'success',
+            6000
+          );
+        }
       } catch (err) {
         console.error('Error al guardar respuestas:', err);
         DOM.showToast('❌ Error al guardar respuestas: ' + err.message, 'error');
       } finally {
+        isSavingResponses = false;
         DOM.hideLoading();
+        updateAuditionControls();
       }
     });
   }

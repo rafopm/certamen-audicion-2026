@@ -71,7 +71,7 @@
 
     <!-- Selector de Ronda y Secuencia -->
     <section id="round-selector" class="mb-3 bg-slate-900/90 border border-blue-900 p-3 rounded-xl shadow-lg">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div id="admin-info-cancion" class="hidden flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-sm md:text-base font-bold text-yellow-300">Rondas del certamen</h2>
         <div class="flex items-center gap-2">
           <label for="select-ronda" class="text-[11px] text-slate-400">Seleccionada</label>
@@ -99,8 +99,8 @@
             <span id="admin-cancion-codigo" class="hidden">----</span>
           </div>
         </div>
-        <button id="btn-mostrar-codigo" disabled class="mt-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black px-3 py-1.5 rounded-lg text-xs shadow transition cursor-pointer disabled:cursor-not-allowed">
-          🔑 <span data-label>Mostrar código</span>
+        <button id="btn-mostrar-informacion-cancion" disabled class="mt-2 bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-black px-3 py-1.5 rounded-lg text-xs shadow transition cursor-pointer disabled:cursor-not-allowed">
+          🔑 <span data-label>Mostrar información de la canción</span>
         </button>
         <div id="admin-log-status" class="text-[10px] text-slate-400 mt-1.5">
           ⏱ Registro automático en la base de datos: <span id="admin-log-range">pendiente de reproducción</span> con fecha y hora

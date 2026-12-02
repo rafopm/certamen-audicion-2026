@@ -148,7 +148,13 @@ class ApiClient {
   }
 
   mostrarCodigoProyector(ronda, audicionNum) {
-    return this.post('mostrarCodigoProyector', { ronda, audicionNum });
+    return this.actualizarConfig('CODIGO_PROYECTOR_RONDA', ronda)
+      .then(() => this.actualizarConfig('CODIGO_PROYECTOR_AUDICION', audicionNum))
+      .then(() => this.actualizarConfig('CODIGO_PROYECTOR_VISIBLE', true));
+  }
+
+  ocultarCodigoProyector() {
+    return this.actualizarConfig('CODIGO_PROYECTOR_VISIBLE', false);
   }
 
   finalizarRonda(ronda) {

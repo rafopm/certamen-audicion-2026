@@ -327,7 +327,8 @@ export function renderAudiciones(arg1, arg2) {
 
   const nombreEl = document.getElementById('admin-cancion-nombre');
   const codigoEl = document.getElementById('admin-cancion-codigo');
-  const btnMostrarCodigo = document.getElementById('btn-mostrar-codigo');
+  const infoCancion = document.getElementById('admin-info-cancion');
+  const btnMostrarCodigo = document.getElementById('btn-mostrar-informacion-cancion');
   const duracionEl = document.getElementById('admin-seg-duracion');
   const configRonda = CONFIG.ROUNDS[ronda] || { duracion: 40, audiciones: 4 };
   const badgeRango = document.getElementById('badge-rango-reproduccion');
@@ -338,20 +339,21 @@ export function renderAudiciones(arg1, arg2) {
   if (nombreEl) {
     nombreEl.textContent = audData ? (audData.cancionNombre || `Composición #${audData.cancionId}`) : 'Composición no asignada';
   }
+  if (infoCancion) {
+    infoCancion.classList.toggle('hidden', !codigoRevelado);
+  }
   if (codigoEl) {
     codigoEl.textContent = audData ? (audData.cancionCodigo || '----') : '----';
-    codigoEl.classList.toggle('hidden', !codigoRevelado);
-    if (codigoEl.parentElement) {
-      codigoEl.parentElement.classList.toggle('hidden', !codigoRevelado);
-    }
   }
   if (btnMostrarCodigo) {
     btnMostrarCodigo.disabled = soloLectura || Boolean(arg1.rondaCerrada) ||
-      !audData || !audData.cancionCodigo || codigoRevelado;
+      !audData || (!audData.cancionCodigo && !audData.cancionNombre) || codigoRevelado;
     btnMostrarCodigo.classList.toggle('opacity-50', btnMostrarCodigo.disabled);
     btnMostrarCodigo.classList.toggle('cursor-not-allowed', btnMostrarCodigo.disabled);
     const label = btnMostrarCodigo.querySelector('[data-label]');
-    if (label) label.textContent = codigoRevelado ? 'Código mostrado' : 'Mostrar código';
+    if (label) label.textContent = codigoRevelado
+      ? 'Información mostrada'
+      : 'Mostrar información de la canción';
   }
   if (duracionEl) {
     duracionEl.textContent = String(configRonda.duracion || 40);

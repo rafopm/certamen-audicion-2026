@@ -14,15 +14,17 @@
   <!-- Estilos personalizados -->
   <link rel="stylesheet" href="/src/css/main.css">
 </head>
-<body class="bg-slate-950 text-white min-h-screen flex flex-col selection:bg-yellow-500 selection:text-black overflow-x-hidden">
+<body class="projector-body bg-slate-950 text-white min-h-screen flex flex-col selection:bg-yellow-500 selection:text-black overflow-x-hidden">
 
   <!-- Header del Proyector -->
-  <header class="bg-gradient-to-r from-blue-950 via-slate-900 to-blue-950 border-b border-yellow-500/30 px-4 py-2.5 shadow-lg">
+  <header class="projector-header px-4 py-3 shadow-lg">
     <div class="flex items-center max-w-7xl mx-auto">
       <div class="flex items-center gap-3 min-w-0">
-        <img src="/logo.png" alt="Logo institucional" class="h-11 w-11 md:h-12 md:w-12 shrink-0 object-contain">
+        <div class="projector-logo-frame">
+          <img src="/logo.png" alt="Logo institucional" class="h-11 w-11 md:h-12 md:w-12 shrink-0 object-contain">
+        </div>
         <div>
-          <h1 class="text-lg md:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-500 font-display tracking-tight leading-tight">
+          <h1 class="projector-title text-lg md:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-500 font-display tracking-tight leading-tight">
             Certamen de Audición Musical 2026
           </h1>
           <p class="text-[10px] md:text-xs text-blue-200 font-medium">
@@ -37,8 +39,9 @@
   <main class="projector-main flex-1 max-w-7xl w-full mx-auto px-3 py-2 md:px-6 md:py-3 pb-24 flex flex-col justify-center">
 
     <!-- Encabezado de Ronda Activa (Visible en todos los modos) -->
-    <section class="text-center my-1">
+    <section class="projector-round text-center my-2">
       <div class="inline-block bg-blue-900/40 border border-yellow-500/40 px-5 py-1.5 rounded-full shadow backdrop-blur">
+        <span class="projector-kicker">ENCUENTRO MUSICAL · 2026</span>
         <h2 id="proj-ronda-nombre" class="text-lg md:text-2xl font-black text-yellow-400 uppercase tracking-widest font-display">
           Ronda 1
         </h2>
@@ -50,13 +53,14 @@
 
     <!-- MODO 1: SOLO AUDICIÓN (TEMPORIZADOR ENORME Y FOCO MÁXIMO) -->
     <div id="view-modo-audicion" class="text-center my-1">
-      <div class="my-1">
-        <div id="proj-timer" class="text-8xl md:text-[11rem] font-black text-yellow-400 font-display drop-shadow-[0_10px_25px_rgba(250,204,21,0.4)] leading-none select-none">
-          40
+      <div class="projector-clock-shell my-2">
+        <div class="projector-clock-face">
+          <span class="projector-clock-overline">ESCUCHA ACTIVA</span>
+          <div id="proj-timer" class="text-8xl md:text-[11rem] font-black text-yellow-400 font-display drop-shadow-[0_10px_25px_rgba(250,204,21,0.4)] leading-none select-none">
+            40
+          </div>
+          <span class="projector-clock-caption">SEGUNDOS</span>
         </div>
-        <span class="text-xs md:text-sm tracking-widest text-slate-400 uppercase font-semibold block mt-1">
-          segundos de audición
-        </span>
       </div>
 
       <!-- Ondas Musicales para Proyección -->
@@ -69,15 +73,19 @@
         <div class="bar"></div>
       </div>
 
-      <div class="inline-block bg-slate-900/80 border border-slate-800 px-4 py-1.5 rounded-lg text-slate-400 text-xs">
+      <div class="projector-instruction inline-block bg-slate-900/80 border border-slate-800 px-4 py-1.5 rounded-lg text-slate-400 text-xs">
         🤫 Silencio en el auditorio • Escriban sus respuestas en las pizarras
       </div>
-      <p id="proj-audio-status" class="text-xs md:text-sm text-amber-300 mt-2" aria-live="polite">
+      <p id="proj-audio-status" class="projector-audio-status text-xs md:text-sm text-amber-300 mt-2" aria-live="polite">
         Activa el audio en esta computadora antes de iniciar la primera audición.
       </p>
-      <div id="proj-codigo-revelado" class="hidden mt-4 mx-auto max-w-xl bg-yellow-500 text-slate-950 border-4 border-yellow-200 rounded-2xl px-8 py-5 shadow-2xl">
-        <p class="text-sm md:text-lg font-bold uppercase tracking-[0.2em]">Código de la canción</p>
-        <p id="proj-codigo-valor" class="text-5xl md:text-7xl font-black font-mono tracking-widest mt-1"></p>
+      <div id="proj-codigo-revelado" class="projector-song-reveal hidden mt-4 mx-auto max-w-xl">
+        <div class="projector-song-symbol" aria-hidden="true">♫</div>
+        <p class="projector-kicker">INFORMACIÓN DE LA CANCIÓN</p>
+        <p id="proj-cancion-nombre" class="projector-song-name"></p>
+        <div class="projector-code-divider"></div>
+        <p class="projector-code-label">CÓDIGO DE IDENTIFICACIÓN</p>
+        <p id="proj-codigo-valor" class="projector-song-code"></p>
       </div>
     </div>
 
