@@ -234,6 +234,61 @@ button, select, input {
   color: rgba(253, 224, 71, 0.76);
 }
 
+.projector-attention-screen {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  width: 100vw;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  overflow: hidden;
+  padding: 3vw;
+  background:
+    radial-gradient(ellipse at center, rgba(30, 64, 135, 0.55), transparent 58%),
+    radial-gradient(ellipse at 50% 110%, rgba(124, 58, 237, 0.2), transparent 52%),
+    rgba(2, 6, 23, 0.97);
+}
+
+.projector-attention-screen.hidden {
+  display: none;
+}
+
+.projector-attention-screen::before,
+.projector-attention-screen::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(94vw, 1500px);
+  aspect-ratio: 1.9;
+  border: 1px solid rgba(250, 204, 21, 0.18);
+  border-radius: 50%;
+  content: "";
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.projector-attention-screen::after {
+  width: min(82vw, 1320px);
+  border-color: rgba(125, 211, 252, 0.17);
+}
+
+.projector-attention-screen span {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  color: #fff2ae;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 8vw, 9.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 0 24px rgba(250, 204, 21, 0.55), 0 0 72px rgba(250, 204, 21, 0.25);
+  animation: revealCard 0.3s ease-out both;
+}
+
 #proj-timer {
   margin: 0.05em 0;
   color: #fef08a;

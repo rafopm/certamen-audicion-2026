@@ -246,7 +246,12 @@ export function renderAlumnos(arg1, arg2) {
       <div class="alumno-card bg-slate-800/90 border border-slate-700 rounded-lg p-2.5 shadow transition hover:border-yellow-500/50 ${rondaFinal ? 'ring-1 ring-amber-500/30' : ''} ${eliminadoAnteriormente ? 'opacity-40 bg-slate-950 cursor-not-allowed' : ''}" data-alumno-card="${sanitizeInput(alumno.id)}">
         <div class="flex items-start justify-between gap-2 mb-1.5">
           <div class="min-w-0">
-            <h3 class="font-bold text-sm text-white truncate">${sanitizeInput(nombreFormat)}</h3>
+            <div class="flex min-w-0 items-center gap-1.5">
+              <span class="shrink-0 rounded border border-yellow-400/40 bg-yellow-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-yellow-300">
+                N.° ${sanitizeInput(alumno.id)}
+              </span>
+              <h3 class="truncate font-bold text-sm text-white">${sanitizeInput(nombreFormat)}</h3>
+            </div>
             <p class="text-[10px] text-slate-300">${sanitizeInput(alumno.grado || '')} ${sanitizeInput(alumno.nivel || '')}</p>
           </div>
           <span class="text-[9px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${badgeClass}" title="${sanitizeInput(estadoTitle)}">

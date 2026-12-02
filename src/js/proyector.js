@@ -10,6 +10,7 @@ import { api } from './services/api.js';
 import { preloadAudio } from './services/audio-service.js';
 import { CONFIG } from './config.js';
 import { formatNombre, formatRanking } from './utils/formatters.js';
+import { sanitizeInput } from './utils/validators.js';
 
 let lastRonda = null;
 let lastModo = null;
@@ -34,6 +35,11 @@ let playbackStartedAt = null;
 let playbackDuration = 0;
 let playbackStateConfirmed = false;
 let playbackStatePromise = Promise.resolve();
+let attentionSpeechResolve = null;
+let attentionSpeechTimeout = null;
+let voiceOverEnabled = true;
+let nextProjectorConfigFallbackAt = 0;
+let projectorConfigFallback = {};
 
 // Elementos DOM
 const elRondaNombre = document.getElementById('proj-ronda-nombre');
@@ -44,6 +50,7 @@ const elAudio = document.getElementById('proj-audio');
 const elAudioStatus = document.getElementById('proj-audio-status');
 const btnActivateAudio = document.getElementById('btn-audio-activate');
 const elClockShell = document.getElementById('proj-clock-shell');
+const elAttentionScreen = document.getElementById('proj-attention-screen');
 const elCodigoRevelado = document.getElementById('proj-codigo-revelado');
 const elCodigoValor = document.getElementById('proj-codigo-valor');
 let isProjectorSyncing = false;
@@ -126,18 +133,34 @@ async function updateProyector() {
           ...estado.configRonda
         };
       }
-      if (estado.codigoProyectorVisible === undefined) {
-        estado.codigoProyectorVisible = false;
-        try {
-          const configRes = await api.getConfig();
-          const config = configRes.data || {};
-          estado.codigoProyectorVisible = config.CODIGO_PROYECTOR_VISIBLE === true ||
-            String(config.CODIGO_PROYECTOR_VISIBLE).toUpperCase() === 'TRUE';
-          estado.codigoProyectorRonda = config.CODIGO_PROYECTOR_RONDA;
-          estado.codigoProyectorAudicion = config.CODIGO_PROYECTOR_AUDICION;
-        } catch (error) {
-          console.warn('[PROYECTOR] No se pudo consultar la información de la canción:', error);
+      if (estado.codigoProyectorVisible === undefined || estado.vozProyectorActiva === undefined) {
+        if (Date.now() >= nextProjectorConfigFallbackAt) {
+          nextProjectorConfigFallbackAt = Date.now() + 1000;
+          try {
+            const configRes = await api.getConfig();
+            projectorConfigFallback = configRes.data || {};
+          } catch (error) {
+            console.warn('[PROYECTOR] No se pudo consultar la configuración de proyección:', error);
+          }
         }
+        if (estado.codigoProyectorVisible === undefined) {
+          estado.codigoProyectorVisible = false;
+          estado.codigoProyectorRonda = projectorConfigFallback.CODIGO_PROYECTOR_RONDA;
+          estado.codigoProyectorAudicion = projectorConfigFallback.CODIGO_PROYECTOR_AUDICION;
+          if (projectorConfigFallback.CODIGO_PROYECTOR_VISIBLE !== undefined) {
+            estado.codigoProyectorVisible = projectorConfigFallback.CODIGO_PROYECTOR_VISIBLE === true ||
+              String(projectorConfigFallback.CODIGO_PROYECTOR_VISIBLE).toUpperCase() === 'TRUE';
+          }
+        }
+        if (estado.vozProyectorActiva === undefined) {
+          const voiceSetting = projectorConfigFallback.VOZ_PROYECTOR_ACTIVA;
+          voiceOverEnabled = voiceSetting === undefined || voiceSetting === null || voiceSetting === ''
+            ? true
+            : voiceSetting === true || String(voiceSetting).toUpperCase() === 'TRUE';
+        }
+      } else {
+        voiceOverEnabled = estado.vozProyectorActiva === true ||
+          String(estado.vozProyectorActiva).toUpperCase() === 'TRUE';
       }
       renderEstado(estado);
       sincronizarReproduccion(estado.reproduccionProyector);
@@ -389,14 +412,33 @@ function iniciarConsultaReproduccion() {
   }, 500);
 }
 
-function iniciarCuentaRegresiva(estado) {
+async function iniciarCuentaRegresiva(estado) {
   if (countdownInterval || playbackStarting || playbackInterval) return;
   const commandId = String(estado.commandId);
+  playbackStarting = true;
+  mostrarMensajeCentral();
+  setAudioStatus('Preparando la audición.');
+  let voicePlayed = false;
+  if (voiceOverEnabled) {
+    voicePlayed = await anunciarAtencion();
+  }
+  if (activePlaybackCommandId !== commandId || stopRequestHandled) return;
+  if (!voicePlayed) {
+    voicePlayed = await esperarAvisoEscrito();
+  }
+  if (activePlaybackCommandId !== commandId || stopRequestHandled) return;
+  playbackStarting = false;
+  mostrarContadorCentral();
+  if (!voicePlayed) {
+    setAudioStatus('Aviso de voz no disponible; iniciando cuenta regresiva.');
+  } else {
+    setAudioStatus('Preparados');
+  }
+
   const countdownEndsAt = performance.now() + 5000;
   if (elTimer) elTimer.dataset.running = 'true';
   cambiarColorTemporizador(true);
   if (elTimer) elTimer.textContent = '5';
-  setAudioStatus('Preparados');
   countdownInterval = setInterval(() => {
     if (activePlaybackCommandId !== commandId) {
       clearInterval(countdownInterval);
@@ -415,6 +457,77 @@ function iniciarCuentaRegresiva(estado) {
       elTimer.textContent = String(seconds);
     }
   }, 100);
+}
+
+function anunciarAtencion() {
+  if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
+    console.warn('[PROYECTOR] Este navegador no admite avisos de voz.');
+    return Promise.resolve(false);
+  }
+
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance('Atención, escuchen');
+  utterance.lang = 'es-ES';
+  utterance.rate = 0.88;
+  utterance.pitch = 1.04;
+  utterance.volume = 1;
+
+  const vocesEspanol = window.speechSynthesis.getVoices()
+    .filter(voice => /^es([_-]|$)/i.test(voice.lang));
+  const vozElegante = vocesEspanol.find(voice =>
+    /female|monica|mónica|paulina|helena|lucia|lucía|elena/i.test(voice.name)
+  ) || vocesEspanol.find(voice => /^es-ES$/i.test(voice.lang)) || vocesEspanol[0];
+  if (vozElegante) utterance.voice = vozElegante;
+  else console.warn('[PROYECTOR] No hay una voz española instalada; se usará la voz predeterminada.');
+
+  return new Promise(resolve => {
+    let resolved = false;
+    const finish = played => {
+      if (resolved) return;
+      resolved = true;
+      if (attentionSpeechTimeout) clearTimeout(attentionSpeechTimeout);
+      attentionSpeechTimeout = null;
+      attentionSpeechResolve = null;
+      utterance.onend = null;
+      utterance.onerror = null;
+      resolve(played);
+    };
+
+    attentionSpeechResolve = finish;
+    utterance.onend = () => finish(true);
+    utterance.onerror = event => {
+      console.warn('[PROYECTOR] No se pudo reproducir el aviso de voz:', event.error);
+      finish(false);
+    };
+    attentionSpeechTimeout = setTimeout(() => {
+      window.speechSynthesis.cancel();
+      finish(false);
+    }, 5000);
+
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      console.warn('[PROYECTOR] No se pudo iniciar el aviso de voz:', error);
+      finish(false);
+    }
+  });
+}
+
+function esperarAvisoEscrito() {
+  return new Promise(resolve => {
+    let resolved = false;
+    const finish = (shown = true) => {
+      if (resolved) return;
+      resolved = true;
+      if (attentionSpeechTimeout) clearTimeout(attentionSpeechTimeout);
+      attentionSpeechTimeout = null;
+      attentionSpeechResolve = null;
+      resolve(shown);
+    };
+
+    attentionSpeechResolve = finish;
+    attentionSpeechTimeout = setTimeout(finish, 1800);
+  });
 }
 
 async function reproducirPista(estado) {
@@ -570,6 +683,11 @@ async function marcarErrorReproduccion(commandId, error) {
 
 function limpiarReproduccion() {
   activePlaybackCommandId = null;
+  if (attentionSpeechTimeout) clearTimeout(attentionSpeechTimeout);
+  attentionSpeechTimeout = null;
+  window.speechSynthesis?.cancel();
+  if (attentionSpeechResolve) attentionSpeechResolve(false);
+  attentionSpeechResolve = null;
   if (countdownInterval) clearInterval(countdownInterval);
   if (playbackInterval) clearInterval(playbackInterval);
   if (playbackStopTimeout) clearTimeout(playbackStopTimeout);
@@ -588,6 +706,7 @@ function limpiarReproduccion() {
   playbackStateConfirmed = false;
   playbackStatePromise = Promise.resolve();
   resolveActivationWaiters(false);
+  limpiarMensajeCentral();
   if (elAudio) {
     elAudio.pause();
     elAudio.onended = null;
@@ -600,6 +719,19 @@ function limpiarReproduccion() {
 
 function setAudioStatus(message) {
   if (elAudioStatus) elAudioStatus.textContent = message;
+}
+
+function mostrarMensajeCentral() {
+  if (elAttentionScreen) elAttentionScreen.classList.remove('hidden');
+}
+
+function mostrarContadorCentral() {
+  if (elAttentionScreen) elAttentionScreen.classList.add('hidden');
+}
+
+function limpiarMensajeCentral() {
+  mostrarContadorCentral();
+  if (elTimer) elTimer.textContent = '';
 }
 
 function cambiarColorTemporizador(temporizadorCuentaRegresiva) {
@@ -667,7 +799,7 @@ function renderEstado(estado) {
 
   // Si no está corriendo el contador en vivo, muestra la duración configurada
   if (elTimer && !elTimer.dataset.running) {
-    elTimer.textContent = String(configRonda.duracion);
+    elTimer.textContent = '';
   }
 
   const reproduccionEnCurso = estado.reproduccionProyector &&
@@ -725,6 +857,9 @@ function renderClasificados(estado) {
   elClasificadosGrid.innerHTML = clasificados.map(item => `
     <div class="bg-gradient-to-b from-slate-900 to-slate-800/90 border border-emerald-500/50 rounded-xl p-4 shadow-xl flex items-center justify-between">
       <div>
+        <p class="mb-1 inline-flex rounded border border-yellow-400/40 bg-yellow-500/10 px-2 py-0.5 font-mono text-xs font-bold text-yellow-300">
+          N.° ${sanitizeInput(item.alumnoId)}
+        </p>
         <p class="font-extrabold text-lg text-white font-display">${formatNombre(item.nombre)}</p>
         <p class="text-xs text-emerald-300">${item.grado || ''}</p>
       </div>
@@ -772,6 +907,7 @@ async function renderRankingProyector(estado) {
             <div class="space-y-3">
               ${members.map(item => `
                 <div class="rounded-xl bg-slate-950/50 p-3">
+                  <p class="mb-1 font-mono text-xs font-bold text-yellow-300">N.° ${sanitizeInput(item.id)}</p>
                   <p class="font-extrabold text-white">${formatNombre(item.nombre)}</p>
                   <p class="text-sm text-slate-300">${item.grado || ''}</p>
                   <p class="mt-1 text-xl font-black text-yellow-300">${item.puntosTotal || 0} pts</p>
@@ -809,6 +945,7 @@ async function renderRankingProyector(estado) {
       return `
         <tr class="border-b ${rowBg} text-lg md:text-xl transition-colors">
           <td class="py-3 px-4 text-center font-black">${badge}</td>
+          <td class="py-3 px-4 text-center font-mono font-bold text-yellow-300">${sanitizeInput(item.id)}</td>
           <td class="py-3 px-4 font-semibold text-white">${formatNombre(item.nombre)}</td>
           <td class="py-3 px-4 text-slate-300">${item.grado || ''}</td>
           <td class="py-3 px-4 text-center">

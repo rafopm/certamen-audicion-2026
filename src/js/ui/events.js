@@ -39,6 +39,30 @@ export function setupEventListeners() {
     }
   });
 
+  const chkVozEnOff = document.getElementById('chk-voz-en-off');
+  if (chkVozEnOff) {
+    chkVozEnOff.checked = !appState.get().vozProyectorActiva;
+    chkVozEnOff.addEventListener('change', async () => {
+      const vozActiva = !chkVozEnOff.checked;
+      chkVozEnOff.disabled = true;
+      try {
+        await api.actualizarConfig('VOZ_PROYECTOR_ACTIVA', vozActiva);
+        appState.set({ vozProyectorActiva: vozActiva });
+        DOM.showToast(
+          vozActiva ? 'Aviso de voz activado en el proyector.' : 'Voz en off: se mostrará solo el aviso escrito.',
+          'success',
+          2500
+        );
+      } catch (error) {
+        console.error('No se pudo actualizar la voz del proyector:', error);
+        chkVozEnOff.checked = !appState.get().vozProyectorActiva;
+        DOM.showToast('No se pudo cambiar la voz del proyector: ' + error.message, 'error');
+      } finally {
+        chkVozEnOff.disabled = false;
+      }
+    });
+  }
+
   // 1. CLICK EN PLAY / DETENER
   const btnPlay = DOM.get('btnPlay');
   if (btnPlay) {

@@ -35,6 +35,10 @@
     </div>
   </header>
 
+  <div id="proj-attention-screen" class="projector-attention-screen hidden" aria-live="assertive">
+    <span>Atención, escuchen</span>
+  </div>
+
   <!-- Contenido Principal Dinámico -->
   <main class="projector-main flex-1 max-w-7xl w-full mx-auto px-3 py-2 md:px-6 md:py-3 pb-24 flex flex-col justify-center">
 
@@ -56,11 +60,11 @@
       <div class="projector-focus-stage">
         <div id="proj-clock-shell" class="projector-clock-shell my-2">
           <div class="projector-clock-face">
-            <span class="projector-clock-overline">ESCUCHA ACTIVA</span>
-            <div id="proj-timer" class="text-8xl md:text-[11rem] font-black text-yellow-400 font-display drop-shadow-[0_10px_25px_rgba(250,204,21,0.4)] leading-none select-none">
-              40
-            </div>
-            <span class="projector-clock-caption">SEGUNDOS</span>
+            <span id="proj-clock-overline" class="projector-clock-overline">ESCUCHA ACTIVA</span>
+            <div id="proj-timer" class="text-8xl md:text-[11rem] font-black text-yellow-400 font-display drop-shadow-[0_10px_25px_rgba(250,204,21,0.4)] leading-none select-none"></div>
+            <span id="proj-clock-caption" class="projector-clock-caption">
+              SEGUNDOS
+            </span>
           </div>
         </div>
         <div id="proj-codigo-revelado" class="projector-song-reveal hidden mx-auto max-w-3xl">
@@ -123,6 +127,7 @@
             <thead>
               <tr class="text-xs md:text-sm uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-2">
                 <th class="py-2 px-4 text-center w-20">Puesto</th>
+                <th class="py-2 px-4 text-center">N.° orden</th>
                 <th class="py-2 px-4">Alumno</th>
                 <th class="py-2 px-4">Grado</th>
                 <th class="py-2 px-4 text-center">Estado</th>

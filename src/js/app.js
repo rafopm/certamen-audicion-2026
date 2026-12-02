@@ -90,6 +90,7 @@ export async function initApp() {
       resultados: resultados,
       respuestasAudicion: respuestasAudicion,
       audicionesReproducidas: {},
+      vozProyectorActiva: readBooleanConfig(appConfig.VOZ_PROYECTOR_ACTIVA, true),
       codigoRevelado: false,
       codigoReveladoRonda: null,
       codigoReveladoAudicion: null,
@@ -123,6 +124,11 @@ export async function initApp() {
   } finally {
     DOM.hideLoading();
   }
+}
+
+function readBooleanConfig(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  return value === true || String(value).toUpperCase() === 'TRUE';
 }
 
 // Arrancar cuando el DOM esté listo
