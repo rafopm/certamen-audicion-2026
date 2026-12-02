@@ -1170,6 +1170,7 @@ function actualizarEstadoRegistroInicio() {
   const inicio = Number(currentPlaybackInfo.startSec) || 0;
   const fin = Number(currentPlaybackInfo.endSec) || inicio;
   const hora = new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit'
