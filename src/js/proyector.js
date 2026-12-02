@@ -40,6 +40,12 @@ let attentionSpeechTimeout = null;
 let voiceOverEnabled = true;
 let nextProjectorConfigFallbackAt = 0;
 let projectorConfigFallback = {};
+let projectorPollTimer = null;
+let pendingImmediateSync = false;
+let lastRenderedRankingSignature = '';
+const syncChannel = typeof BroadcastChannel !== 'undefined'
+  ? new BroadcastChannel('certamen-audicion-sync')
+  : null;
 
 // Elementos DOM
 const elRondaNombre = document.getElementById('proj-ronda-nombre');
@@ -87,8 +93,12 @@ async function initProyector() {
     if (btnActivateAudio) btnActivateAudio.hidden = false;
     setAudioStatus('No se pudo preparar el audio automático. Puedes habilitarlo manualmente.');
   }
+  if (syncChannel) {
+    syncChannel.onmessage = () => {
+      triggerImmediateProjectorSync();
+    };
+  }
   updateProyector();
-  setInterval(updateProyector, 500);
 
   const btnFullscreen = document.getElementById('btn-fullscreen');
   if (btnFullscreen) {
@@ -130,19 +140,64 @@ async function initProyector() {
   }
 }
 
+function scheduleNextProjectorPoll() {
+  if (projectorPollTimer) {
+    clearTimeout(projectorPollTimer);
+    projectorPollTimer = null;
+  }
+  if (pendingImmediateSync) {
+    pendingImmediateSync = false;
+    updateProyector();
+    return;
+  }
+  const delayMs = activePlaybackCommandId ? 350 : 600;
+  projectorPollTimer = setTimeout(() => {
+    projectorPollTimer = null;
+    updateProyector();
+  }, delayMs);
+}
+
+function triggerImmediateProjectorSync() {
+  if (isProjectorSyncing) {
+    pendingImmediateSync = true;
+    return;
+  }
+  if (projectorPollTimer) {
+    clearTimeout(projectorPollTimer);
+    projectorPollTimer = null;
+  }
+  updateProyector();
+}
+
+function notifyPanelSync(reason) {
+  if (syncChannel) {
+    try {
+      syncChannel.postMessage({ source: 'proyector', reason, at: Date.now() });
+    } catch (e) {}
+  }
+}
+
 /**
- * Ciclo de consulta y sincronización en tiempo real
+ * Ciclo de consulta y sincronización en tiempo real (secuencial, sin peticiones solapadas)
  */
 async function updateProyector() {
   if (isProjectorSyncing) return;
   isProjectorSyncing = true;
   try {
-    const estadoRes = await api.getEstadoCertamen().catch(() => null);
+    const estadoRes = await api.getEstadoProyector().catch(() => null);
 
     if (estadoRes && estadoRes.data) {
       const estado = estadoRes.data;
       if (Number(estado.totalRondas) > 0) {
         CONFIG.TOTAL_RONDAS = Number(estado.totalRondas);
+      }
+      if (estado.roundsConfig && typeof estado.roundsConfig === 'object') {
+        Object.entries(estado.roundsConfig).forEach(([roundKey, roundCfg]) => {
+          CONFIG.ROUNDS[roundKey] = {
+            ...(CONFIG.ROUNDS[roundKey] || {}),
+            ...roundCfg
+          };
+        });
       }
       if (estado.rondaActual && estado.configRonda) {
         CONFIG.ROUNDS[estado.rondaActual] = {
@@ -203,6 +258,7 @@ async function updateProyector() {
     }
   } finally {
     isProjectorSyncing = false;
+    scheduleNextProjectorPoll();
   }
 }
 
@@ -211,6 +267,12 @@ function sincronizarReproduccion(estado) {
 
   const commandId = String(estado.commandId);
   if (estado.status === 'loading') {
+    const requestedMs = Date.parse(estado.requestedAt || '');
+    const serverNowMs = Date.parse(estado.serverNow || '');
+    const isStale = Number.isFinite(requestedMs) && Number.isFinite(serverNowMs) &&
+      (serverNowMs - requestedMs > 120000);
+    if (isStale) return;
+
     if (activePlaybackCommandId !== commandId) {
       if (!hasProjectorControl) {
         setAudioStatus('El proyector no tiene el control de audio.');
@@ -221,7 +283,6 @@ function sincronizarReproduccion(estado) {
       activePlaybackCommandId = commandId;
       completionSent = false;
       stopRequestHandled = false;
-      iniciarConsultaReproduccion();
       prepararReproduccion(estado).catch(error => {
         console.error('[PROYECTOR] No se pudo preparar la pista:', error);
         marcarErrorReproduccion(commandId, error);
@@ -283,6 +344,7 @@ async function prepararReproduccion(estado) {
       status: 'countdown',
       startSec
     });
+    notifyPanelSync('countdown');
     if (activePlaybackCommandId === commandId && response.data) {
       iniciarCuentaRegresiva(response.data);
     }
@@ -575,6 +637,7 @@ async function reproducirPista(estado) {
       status: 'playing'
     }).then(() => {
       playbackStateConfirmed = true;
+      notifyPanelSync('playing');
     });
     playbackStatePromise.catch(error => {
       console.error('[PROYECTOR] No se pudo confirmar el inicio; se reintentará al terminar:', error);
@@ -635,20 +698,34 @@ async function completarReproduccion(commandId) {
     elAudio.pause();
     elAudio.onended = null;
   }
+  const finalDuration = playbackDuration;
   try {
-    await confirmarInicioReproduccion(commandId);
-    await api.actualizarReproduccionProyector({
-      commandId,
-      status: 'completed',
-      playedDuration: playbackDuration
-    });
+    try {
+      await api.actualizarReproduccionProyector({
+        commandId,
+        status: 'completed',
+        playedDuration: finalDuration
+      });
+    } catch (directError) {
+      if (String(directError.message || '').includes('no está reproduciéndose')) {
+        await confirmarInicioReproduccion(commandId);
+        await api.actualizarReproduccionProyector({
+          commandId,
+          status: 'completed',
+          playedDuration: finalDuration
+        });
+      } else {
+        throw directError;
+      }
+    }
+    notifyPanelSync('completed');
     limpiarReproduccion();
     setAudioStatus('Audición finalizada.');
   } catch (error) {
     console.error('[PROYECTOR] No se pudo confirmar el fin de la audición:', error);
-    setAudioStatus('Audición finalizada, pero no se pudo actualizar el estado del servidor.');
+    setAudioStatus('Audición finalizada, reintentando confirmación con el servidor...');
     completionSent = false;
-    completionRetryTimeout = setTimeout(() => completarReproduccion(commandId), 3000);
+    completionRetryTimeout = setTimeout(() => completarReproduccion(commandId), 1000);
   }
 }
 
@@ -685,6 +762,7 @@ async function detenerReproduccionPorOrden(commandId) {
     const data = { commandId, status: 'cancelled' };
     if (playbackStartedAt !== null) data.playedDuration = playedDuration;
     await api.actualizarReproduccionProyector(data);
+    notifyPanelSync('cancelled');
     limpiarReproduccion();
     setAudioStatus('Audición detenida desde el panel del jurado.');
   } catch (error) {
@@ -711,6 +789,7 @@ async function marcarErrorReproduccion(commandId, error) {
       error: error.message,
       playedDuration
     });
+    notifyPanelSync('error');
   } catch (updateError) {
     console.error('[PROYECTOR] No se pudo notificar el error al panel:', updateError);
   }
@@ -909,21 +988,26 @@ function renderClasificados(estado) {
  * Renderiza el ranking y el podio para la conclusión del certamen
  */
 async function renderRankingProyector(estado) {
-  let ranking = [];
-  try {
-    const [rankRes, configRes] = await Promise.all([
-      api.getRanking(),
-      api.getConfig().catch(() => null)
-    ]);
-    if (configRes && configRes.data) {
-      CONFIG.syncFromBackend(configRes.data);
+  let ranking = Array.isArray(estado?.ranking) ? estado.ranking : [];
+  if (ranking.length === 0) {
+    try {
+      const [rankRes, configRes] = await Promise.all([
+        api.getRanking(),
+        api.getConfig().catch(() => null)
+      ]);
+      if (configRes && configRes.data) {
+        CONFIG.syncFromBackend(configRes.data);
+      }
+      ranking = rankRes.data || [];
+    } catch (e) {
+      ranking = [];
     }
-    ranking = rankRes.data || [];
-  } catch (e) {
-    ranking = [];
   }
 
   if (!ranking || ranking.length === 0) return;
+  const signature = JSON.stringify(ranking.map(r => [r.id, r.puntosTotal, r.posicion, r.eliminado, r.rondaMax]));
+  if (signature === lastRenderedRankingSignature) return;
+  lastRenderedRankingSignature = signature;
 
   if (elPodio) {
     const podiumStyles = {

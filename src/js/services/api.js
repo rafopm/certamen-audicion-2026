@@ -113,6 +113,17 @@ class ApiClient {
     return this.get('getEstadoCertamen');
   }
 
+  async getEstadoProyector() {
+    try {
+      return await this.get('getEstadoProyector');
+    } catch (error) {
+      if (String(error.message || '').includes('Acción GET no reconocida')) {
+        return this.getEstadoCertamen();
+      }
+      throw error;
+    }
+  }
+
   getReproduccionProyector() {
     return this.get('getReproduccionProyector');
   }
